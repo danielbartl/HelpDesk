@@ -1,7 +1,7 @@
 package dev.sivalabs.helpdesk.staff;
 
-import dev.sivalabs.helpdesk.categories.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.CategoryDto;
+import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
+import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
 import dev.sivalabs.helpdesk.users.EmailAlreadyExistsException;
 import jakarta.validation.Valid;
 import java.util.Collection;

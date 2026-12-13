@@ -21,6 +21,10 @@
         <htmx.org.version>4.0.2</htmx.org.version>
         <htmx-spring-boot-thymeleaf.version>6.0.1</htmx-spring-boot-thymeleaf.version>
         <shadleaf-spring-boot-starter.version>1.2.0</shadleaf-spring-boot-starter.version>
+        <wicket.version>11.0.0</wicket.version>
+        <shadwick.version>0.3.0</shadwick.version>
+        <objenesis.version>3.3</objenesis.version>
+        <wicket-testkit.version>0.4.0</wicket-testkit.version>
         <datasource-micrometer-spring-boot.version>2.3.1</datasource-micrometer-spring-boot.version>
         <bootui.version>2.6.0</bootui.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
@@ -102,6 +106,33 @@
             <groupId>io.github.wimdeblauwe</groupId>
             <artifactId>shadleaf-spring-boot-starter</artifactId>
             <version>${shadleaf-spring-boot-starter.version}</version>
+        </dependency>
+        <!-- Wicket pages with Shadwick components; they replace the Thymeleaf pages slice by slice. -->
+        <dependency>
+            <groupId>org.apache.wicket</groupId>
+            <artifactId>wicket-core</artifactId>
+            <version>${wicket.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.wicket</groupId>
+            <artifactId>wicket-extensions</artifactId>
+            <version>${wicket.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.wicket</groupId>
+            <artifactId>wicket-spring</artifactId>
+            <version>${wicket.version}</version>
+        </dependency>
+        <!-- @SpringBean proxies for beans without a default constructor; tests only got it through Mockito -->
+        <dependency>
+            <groupId>org.objenesis</groupId>
+            <artifactId>objenesis</artifactId>
+            <version>${objenesis.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>dev.jbaby</groupId>
+            <artifactId>shadwick</artifactId>
+            <version>${shadwick.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -222,6 +253,18 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.wicket</groupId>
+            <artifactId>wicket-tester</artifactId>
+            <version>${wicket.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.jbaby</groupId>
+            <artifactId>wicket-testkit</artifactId>
+            <version>${wicket-testkit.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

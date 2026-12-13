@@ -125,11 +125,8 @@ class DeactivationHandlingTests extends BaseIT {
     void ticketsShouldKeepADeactivatedCategoryLabelledInactive() {
         ticket(1, "OPEN", 2, 901L);
 
-        mvc.post()
-                .uri("/admin/categories/{id}/deactivate", 2)
-                .with(user(ADMIN))
-                .with(csrf())
-                .exchange();
+        // deactivated as the categories slice does it; its own tests cover how
+        sql("update categories set active = false where id = 2");
 
         assertThat(jdbcTemplate.queryForObject("select category_id from tickets where id = 1", Long.class))
                 .isEqualTo(2L);

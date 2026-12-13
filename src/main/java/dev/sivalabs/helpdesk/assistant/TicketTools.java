@@ -1,6 +1,6 @@
 package dev.sivalabs.helpdesk.assistant;
 
-import dev.sivalabs.helpdesk.categories.CategoryAPI;
+import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
 import dev.sivalabs.helpdesk.tickets.TicketPriority;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,9 +1,9 @@
-package dev.sivalabs.helpdesk.categories;
+package dev.sivalabs.helpdesk.categories.entity;
 
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-interface CategoryRepository extends JpaRepository<CategoryEntity, Long> {
+public interface CategoryRepository extends JpaRepository<CategoryEntity, Long> {
     List<CategoryEntity> findAllByOrderByNameAsc();
 
     List<CategoryEntity> findByActiveTrueOrderByNameAsc();

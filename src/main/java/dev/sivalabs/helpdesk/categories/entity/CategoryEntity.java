@@ -1,11 +1,11 @@
-package dev.sivalabs.helpdesk.categories;
+package dev.sivalabs.helpdesk.categories.entity;
 
 import dev.sivalabs.helpdesk.shared.BaseEntity;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "categories")
-class CategoryEntity extends BaseEntity {
+public class CategoryEntity extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "category_id_generator")

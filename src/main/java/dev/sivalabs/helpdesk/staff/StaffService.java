@@ -1,6 +1,6 @@
 package dev.sivalabs.helpdesk.staff;
 
-import dev.sivalabs.helpdesk.categories.CategoryAPI;
+import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.users.CreateUserCmd;
 import dev.sivalabs.helpdesk.users.ProfileFields;

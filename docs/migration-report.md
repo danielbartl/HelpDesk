@@ -1,0 +1,140 @@
+# Migration report: Thymeleaf/Shadleaf → Wicket/Shadwick (fullstack4j, BCE)
+
+Features, improvements and bugs found while porting the HelpDesk UI, for the libraries they belong to. Each entry
+says what happened in HelpDesk and what would fix it. Kept up to date slice by slice.
+
+**Status:** `categories` ported (spike). Next: residents → staff → tickets → analytics → assistant → home, login,
+error pages; then remove the Thymeleaf UI, Shadleaf and htmx.
+
+Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.3.0, wicket-testkit 0.4.0,
+fullstack4j skill (starters 0.7.0 not used), JDK 25.
+
+## fullstack4j
+
+### F1 — Starters can't be used with Shadwick or with JPA (improvement)
+`fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`
+0.3.0, all on Wicket 10.11.0. Shadwick needs Wicket 11, and HelpDesk keeps PostgreSQL/JPA, so the starters can't be
+used. They are built on Spring Boot 4.1.1; HelpDesk runs 4.2.0. HelpDesk therefore wires Wicket by hand (`WicketConfig`, `HelpDeskWicketApplication`).
+**Suggestion:** a core starter (Wicket 11, Spring injection, Spring Modulith, `@WicketTest`, the rules) without
+persistence or a UI library, plus add-ons for MongoDB and for Shadwick or Wicket Oat.
+
+### F2 — Objenesis missing at runtime for `@SpringBean` (bug, likely in the starter too)
+`@SpringBean` on a bean without a default constructor (any constructor-injected `@Service`) fails at runtime:
+`Can't create proxy for …WicketProxy_CategoryService without default constructor - you can remedy this by adding
+Objenesis`. All tests passed, because Mockito puts Objenesis on the test classpath only; the running application
+answered 500. HelpDesk adds `org.objenesis:objenesis` itself. `dev.jbaby:wicket-spring-boot-starter` 0.3.0 doesn't
+declare Objenesis either (only `spring-boot-starter-test`, for its own tests), so a fullstack4j application whose
+pages inject a constructor-injected facade probably fails the same way outside its tests (not verified in a
+fullstack4j project). Spring's repackaged `org.springframework.objenesis` doesn't count: Wicket looks for
+`org.objenesis`.
+**Suggestion:** `wicket-spring-boot-starter` brings Objenesis, and a test that starts the application without the
+test classpath (or a check for the class) catches it.
+
+### F3 — Wicket application name collides across Spring test contexts (bug)
+Wicket registers applications JVM-wide by filter name. A test class with its own Spring context (a `@TestConfiguration`
+or `@MockitoBean`) started a second `WicketFilter` named `wicketFilter`, and its Tomcat failed:
+`Application with name 'wicketFilter' already exists`. HelpDesk names the filter per Spring context.
+**Suggestion:** the starter names the filter (or the application) uniquely per context.
+
+### F4 — BCE as a slice layout (feature)
+HelpDesk slices use `boundary`/`control`/`entity` (bce.design) instead of base package + `internal`. It works with
+Spring Modulith as it is: `@NamedInterface("boundary")` on `<slice>.boundary` makes `boundary` the slice's only API,
+and the base package keeps just the spec (`package-info.java`). `Fullstack4jRules` assumes `internal`.
+**Suggestion:** a layout option in `Fullstack4jRules` and in the skill (`layout.md`), with the rule HelpDesk uses
+(`ArchUnitTests.bceSlicesKeepTheirLayersAndDirection`): every class in `boundary`, `control` or `entity`, and
+dependencies only boundary → control → entity. Notes for the docs:
+- Entities and repositories become `public` (control uses them from another package); Spring Modulith hides them.
+  A "package-private entities" rule has to exempt `entity` packages.
+- `control` returning a record the boundary also exposes creates a package cycle; `control` returns an
+  entity-level record (`Category`) and the boundary maps it to its API record (`CategoryDto`).
+
+### F5 — Spring Security beside Wicket (improvement)
+Wicket forms carry no Spring Security CSRF token, so Spring's CSRF filter rejects them. HelpDesk exempts the Wicket
+paths from Spring CSRF and adds Wicket's `ResourceIsolationRequestCycleListener` (Fetch Metadata and Origin checks),
+which Wicket 11 does not install by default. The Shadwick user menu signs out through Spring Security's
+`POST /logout` with the token (`setSignOutUrl`, `setSignOutFields`).
+**Suggestion:** a starter setting or recipe for this pairing (CSRF exemption + resource isolation listener + sign-out).
+
+### F6 — Migrating page by page beside Spring MVC (docs)
+What made the strangler approach work: `WicketFilter` mapped only to the ported paths (plus `/wicket/*`), with
+`WicketFilter.FILTER_MAPPING_PARAM` = `/*` so that mounts stay absolute; mapped to `/*`, Wicket's home page mapper
+would take `/` from Spring MVC. The shell links to pages by URL during the migration (see S1).
+**Suggestion:** a "migrating an existing Spring MVC application" section in the skill.
+
+### F7 — Skill references to update (docs)
+- `SKILL.md` and `setup.md` pin Wicket 10.11 and explain the JDK 26+ `@SpringBean` limit with it; check whether it
+  still holds with Wicket 11 and update.
+- The skill points to `wicket-oat` for the page UI; mention Shadwick.
+- `SpecTraceabilityTests` worked unchanged with BCE subpackages and with `@ParameterizedTest` + `@DisplayName("Rn.m — …")`.
+
+## Shadwick
+
+### S1 — Sidebar entries for URLs (feature)
+`MenuItem` and `SwSidebar` only take page classes. HelpDesk's sidebar must also link to Spring MVC pages during
+the migration, and the shell module must not depend on other slices' page classes (it would create a cycle). The
+workaround: every entry names a never-instantiated marker page with the path as a parameter, and `HelpDeskPage`
+overrides `newMenuLink` (an `ExternalLink`) and `isCurrentPage` (`shell/boundary/NavigationTarget.java`).
+**Suggestion:** `MenuItem.of(label, String url)` (or an `IModel<String>` href), with current-page matching by path.
+The same would help `SwUserMenu.addLink`.
+
+### S2 — Spring Boot recipe (docs)
+The installation guide says a Wicket filter setup is needed but shows none. A Spring Boot recipe would have saved
+the most time: `FilterRegistrationBean<WicketFilter>`, `SpringComponentInjector`, Objenesis (F2), unique filter name
+(F3), Spring Security (F5).
+
+### S3 — Themes with web fonts and the CSP (docs)
+The HelpDesk themes (`static/css/themes/*.css`, shadcn tokens) dropped in unchanged as Shadwick themes via a
+context-relative `UrlResourceReference`. They `@import` Google Fonts, which Wicket's default CSP blocks; HelpDesk
+adds `fonts.googleapis.com` to `style-src` and `fonts.gstatic.com` to `font-src`. The theming guide mentions the CSP
+for fonts but could show these two lines.
+
+### S4 — Documentation site unreachable (bug, hosting)
+`https://shadwick.dev/` and `/llms.txt` timed out (no data for 30 s, twice) on 2026-12-13; the GitHub repo and its
+`docs/` folder worked.
+
+Worked well and needs nothing: field labels feed Wicket's `${label}` messages ("Name is required"),
+`SwFeedbackPanel` shows session messages after a redirect, `SwFormErrors`, `SwEmptyState`, `SwBadge`, the sign-out
+with Spring Security.
+
+## wicket-testkit
+
+### T1 — Form submits refused by Wicket's resource isolation (feature)
+With `ResourceIsolationRequestCycleListener` installed (F5), every form submit from `WicketTester` gets 403: tester
+requests carry no `Sec-Fetch-Site` or `Origin` header, which the listener treats as unknown and aborts.
+HelpDesk's workaround is a tester subclass that adds `sec-fetch-site: same-origin` to every request
+(`src/test/java/dev/sivalabs/helpdesk/BrowserLikeWicketTester.java`, overriding `processRequest`).
+**Suggestion:** an option for browser-like requests, e.g. `WicketTestkit.of(tester).sameOrigin()`.
+
+### T2 — HTTP status assertions (feature)
+Asserting a 404 page needed `tester.getLastResponse().getStatus()`.
+**Suggestion:** `assertStatus(404)` / `assertNotFound()`.
+
+### T3 — Read a column of a repeater (feature)
+To check that a list contains a name without spelling out the whole table, HelpDesk maps
+`kit.all(locate(Label.class).withId("name"))` to model strings (`CategoriesPageTests.listedNames`).
+**Suggestion:** `kit.texts(locator)` or `assertColumn(repeater, "name").contains(…)`.
+
+### T4 — Spring Boot integration in the guide (docs)
+The guide refers to `@WicketTest` from "the dev.jbaby Wicket Spring Boot starter's test module" without its
+coordinates.
+
+Worked well: `byLabel` finds Shadwick fields by their label, `inRowOf` finds a row's form by its record,
+`assertRows` reads Shadwick badges, `assertFeedbackOn` and `assertSuccess` (session message after a redirect).
+
+## Upstream: Apache Wicket
+
+### W1 — `MockHttpServletRequest` header names are case-sensitive (bug)
+`MockHttpServletRequest.getHeader` looks names up in a case-sensitive `ValueMap`, unlike a servlet container. A test
+that sets `Sec-Fetch-Site` is not seen by `FetchMetadataResourceIsolationPolicy`, which reads `sec-fetch-site`.
+HelpDesk sets the header in lower case.
+
+## HelpDesk: temporary state to clean up
+
+- The Wicket paths in `HelpDeskWicketApplication.PATHS` and the Spring CSRF exemptions in `WebSecurityConfig` grow
+  with each ported slice; at the end both become `/*`.
+- `shell` has no requirements yet: write REQ-008 ("Application shell") as its spec once the Thymeleaf layout is gone.
+- `NavigationTarget` exists only because of S1.
+- `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts
+  BCE `entity` packages.
+- Tests of slices not yet ported are still in their old style; convert each slice's tests to given/when/then when
+  it is ported.

@@ -1,0 +1,74 @@
+package dev.sivalabs.helpdesk;
+
+import dev.jbaby.shadwick.Shadwick;
+import dev.jbaby.shadwick.Theme;
+import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
+import dev.sivalabs.helpdesk.categories.boundary.CategoryFormPage;
+import org.apache.wicket.Page;
+import org.apache.wicket.RuntimeConfigurationType;
+import org.apache.wicket.csp.CSPDirective;
+import org.apache.wicket.protocol.http.ResourceIsolationRequestCycleListener;
+import org.apache.wicket.protocol.http.WebApplication;
+import org.apache.wicket.request.Url;
+import org.apache.wicket.request.resource.UrlResourceReference;
+import org.apache.wicket.spring.injection.annot.SpringComponentInjector;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationContext;
+
+/**
+ * The Wicket side of the application: it mounts the slices' pages and installs Shadwick. Pages that are still
+ * Thymeleaf views are served by Spring MVC; {@link WicketConfig} sends only the mounted paths here.
+ */
+public class HelpDeskWicketApplication extends WebApplication {
+
+    /** The paths Wicket serves; {@link WicketConfig} maps the filter to them. */
+    static final String[] PATHS = {"/admin/categories", "/admin/categories/*", "/wicket/*"};
+
+    private final ApplicationContext applicationContext;
+    private final @Nullable String theme;
+    private final RuntimeConfigurationType configurationType;
+
+    public HelpDeskWicketApplication(
+            ApplicationContext applicationContext, @Nullable String theme, RuntimeConfigurationType configurationType) {
+        this.applicationContext = applicationContext;
+        this.theme = theme;
+        this.configurationType = configurationType;
+    }
+
+    /** There is no Wicket home page yet: {@code /} and {@code /home} are still Spring MVC views. */
+    @Override
+    public Class<? extends Page> getHomePage() {
+        return CategoriesPage.class;
+    }
+
+    @Override
+    public RuntimeConfigurationType getConfigurationType() {
+        return configurationType;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        getComponentInstantiationListeners().add(new SpringComponentInjector(this, applicationContext));
+        getMarkupSettings().setStripWicketTags(true);
+        // Wicket forms carry no Spring Security CSRF token; Wicket rejects cross-site requests itself
+        getRequestCycleListeners().add(new ResourceIsolationRequestCycleListener());
+        // the application themes load their fonts from Google Fonts
+        getCspSettings()
+                .blocking()
+                .add(CSPDirective.STYLE_SRC, "https://fonts.googleapis.com")
+                .add(CSPDirective.FONT_SRC, "https://fonts.gstatic.com");
+
+        var shadwick = Shadwick.install(this);
+        if (theme != null && !theme.isBlank()) {
+            shadwick.setDefaultTheme(new Theme(
+                    theme,
+                    theme,
+                    new UrlResourceReference(Url.parse("css/themes/" + theme + ".css")).setContextRelative(true)));
+        }
+
+        mountPage("/admin/categories", CategoriesPage.class);
+        mountPage("/admin/categories/new", CategoryFormPage.class);
+        mountPage("/admin/categories/${id}/edit", CategoryFormPage.class);
+    }
+}

@@ -8,21 +8,26 @@ import com.enofex.taikai.checks.RequiredFilesCheck;
 import com.enofex.taikai.core.ClassCriteria;
 import com.enofex.taikai.exports.MetricsMarkdownExport;
 import com.enofex.taikai.java.ImportsConfigurer;
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption.DoNotIncludeTests;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.persistence.Entity;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
+import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Service;
 
 @Order(1)
@@ -51,8 +56,7 @@ class ArchUnitTests {
                         junit -> junit.classesShouldBePackagePrivate(ClassCriteria.simpleNameMatching(".*Test(s)"))
                                 .classesShouldNotBeAnnotatedWithDisabled()
                                 .methodsShouldNotBeAnnotatedWithDisabled()))
-                .jpa(jpa -> jpa.entities(entities -> entities.shouldBePackagePrivate()
-                        .idsShouldNotBeOfType(ClassCriteria.type(UUID.class))
+                .jpa(jpa -> jpa.entities(entities -> entities.idsShouldNotBeOfType(ClassCriteria.type(UUID.class))
                         .shouldHaveFieldAnnotatedWithVersion()
                         .fieldsShouldNotBeOfType(ClassCriteria.type(Date.class)
                                 .or(ClassCriteria.assignableTo(Date.class))
@@ -71,10 +75,8 @@ class ArchUnitTests {
                         .services(services -> services.shouldBeAnnotatedWithService()
                                 .shouldNotDependOnControllers()
                                 .namesShouldEndWithService())
-                        .repositories(repositories -> repositories
-                                .shouldBePackagePrivate()
-                                .shouldNotDependOnServices()
-                                .namesShouldEndWithRepository())
+                        .repositories(repositories ->
+                                repositories.shouldNotDependOnServices().namesShouldEndWithRepository())
                         .transactional(transactional -> transactional
                                 .methodsShouldBePublic()
                                 .shouldNotBeSelfInvoked()
@@ -119,6 +121,95 @@ class ArchUnitTests {
                     }
                 })
                 .check(importedClasses);
+    }
+
+    // Outside a BCE slice, entities and repositories stay package-private: only their own module's service sees them.
+    // In a BCE slice they live in `entity` and the slice's `control` uses them, so they are public there and
+    // Spring Modulith keeps other slices out, because only `boundary` is a named interface.
+    @Test
+    void entitiesAndRepositoriesArePackagePrivateOutsideBceSlices() {
+        classes()
+                .that()
+                .areAnnotatedWith(Entity.class)
+                .or()
+                .areAssignableTo(Repository.class)
+                .and()
+                .resideOutsideOfPackage("..entity")
+                .should()
+                .notBePublic()
+                .check(importedClasses);
+    }
+
+    // BCE (https://bce.design): a slice with a `boundary` package keeps everything in `boundary`, `control` and
+    // `entity`, and its dependencies point one way: boundary -> control -> entity. Other slices may use `boundary`
+    // only,
+    // which Spring Modulith enforces through the named interface (see ModularityTests).
+    @Test
+    void bceSlicesKeepTheirLayersAndDirection() {
+        var mainClasses = new ClassFileImporter()
+                .withImportOption(new DoNotIncludeTests())
+                .importPackages(BASE_PACKAGE);
+        var bceSlices = mainClasses.stream()
+                .filter(c -> layerOf(c).equals("boundary"))
+                .map(ArchUnitTests::moduleOf)
+                .collect(Collectors.toSet());
+        classes()
+                .that(new DescribedPredicate<>("belong to a BCE slice") {
+                    @Override
+                    public boolean test(JavaClass c) {
+                        return isInModule(c)
+                                && !c.getSimpleName().equals("package-info")
+                                && bceSlices.contains(moduleOf(c));
+                    }
+                })
+                .should(new ArchCondition<>("reside in boundary, control or entity and depend only downwards") {
+                    @Override
+                    public void check(JavaClass clazz, ConditionEvents events) {
+                        String layer = layerOf(clazz);
+                        if (!List.of("boundary", "control", "entity").contains(layer)) {
+                            events.add(SimpleConditionEvent.violated(
+                                    clazz, clazz.getName() + " is outside boundary, control and entity"));
+                            return;
+                        }
+                        for (Dependency dependency : clazz.getDirectDependenciesFromSelf()) {
+                            JavaClass target = dependency.getTargetClass();
+                            if (!isInModule(target) || !moduleOf(target).equals(moduleOf(clazz))) {
+                                continue;
+                            }
+                            if (rank(layerOf(target)) < rank(layer)) {
+                                events.add(SimpleConditionEvent.violated(
+                                        dependency,
+                                        clazz.getName() + " (" + layer + ") depends on " + target.getName() + " ("
+                                                + layerOf(target) + ")"));
+                            }
+                        }
+                    }
+                })
+                .allowEmptyShould(true)
+                .check(mainClasses);
+    }
+
+    private static int rank(String layer) {
+        return switch (layer) {
+            case "boundary" -> 0;
+            case "control" -> 1;
+            case "entity" -> 2;
+            default -> -1;
+        };
+    }
+
+    private static boolean isInModule(JavaClass clazz) {
+        return clazz.getPackageName().startsWith(BASE_PACKAGE + ".");
+    }
+
+    /** The package right below the module, e.g. {@code boundary}; empty for the module's base package. */
+    private static String layerOf(JavaClass clazz) {
+        if (!isInModule(clazz)) {
+            return "";
+        }
+        String[] parts = clazz.getPackageName().split("\\.");
+        int depth = BASE_PACKAGE.split("\\.").length;
+        return parts.length > depth + 1 ? parts[depth + 1] : "";
     }
 
     private static String moduleOf(JavaClass clazz) {

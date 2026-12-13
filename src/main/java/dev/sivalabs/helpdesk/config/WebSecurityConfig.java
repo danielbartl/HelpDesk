@@ -57,6 +57,9 @@ class WebSecurityConfig {
                 .anyRequest()
                 .authenticated());
 
+        // Wicket pages carry no Spring CSRF token: Wicket's own Fetch Metadata check rejects cross-site requests
+        http.csrf(csrf -> csrf.ignoringRequestMatchers("/admin/categories", "/admin/categories/**", "/wicket/**"));
+
         http.formLogin(formLogin ->
                 formLogin.loginPage("/login").defaultSuccessUrl("/home").permitAll());
 

@@ -1,7 +1,7 @@
 package dev.sivalabs.helpdesk.tickets;
 
-import dev.sivalabs.helpdesk.categories.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.CategoryDto;
+import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
+import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.staff.StaffAPI;
 import dev.sivalabs.helpdesk.staff.StaffDeactivatedEvent;

@@ -1,7 +1,7 @@
-package dev.sivalabs.helpdesk.categories;
+package dev.sivalabs.helpdesk.categories.control;
 
 public class CategoryNameAlreadyExistsException extends RuntimeException {
-    CategoryNameAlreadyExistsException(String name) {
+    public CategoryNameAlreadyExistsException(String name) {
         super("A category named " + name + " already exists");
     }
 }
