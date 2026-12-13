@@ -3,7 +3,7 @@
 Features, improvements and bugs found while porting the HelpDesk UI, for the libraries they belong to. Each entry
 says what happened in HelpDesk and what would fix it. Kept up to date slice by slice.
 
-**Status:** `categories` (spike), `residents`, `staff` and `tickets` ported. Next: analytics → assistant → home,
+**Status:** `categories` (spike), `residents`, `staff`, `tickets` and `analytics` ported. Next: assistant → home,
 login, error pages; then remove the Thymeleaf UI, Shadleaf and htmx.
 
 Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.3.0, wicket-testkit 0.4.0,
@@ -180,6 +180,23 @@ zone) and `SwLinkColumn.toPage` covered every column. `SwLinkFilter` with counts
 needed nothing extra. One surprise: the data table always holds an invisible `bulkActions:clear` link, so a
 page's own `clear` link needs `.inside(...)` in testkit locators (testkit's message said exactly that).
 
+### S8 — A link filter whose default is not its first value (feature, analytics)
+The analytics page offers the last 7, 30 or 90 days and shows 30 when the address names none. `SwLinkFilter` takes a
+missing or unknown parameter for its first value, so it marked "Last 7 days" while the page showed 30. Putting 30
+first would scramble the order. HelpDesk writes the default into the page's own parameters in `onInitialize`
+(`getPageParameters().set("days", 30)`) before the filter reads them.
+**Suggestion:** `SwLinkFilter.setDefault(T)` (or `setDefaultValue`), the value chosen for a missing or unknown
+parameter, which its link would then also leave out of the address.
+
+### S9 — Charts and stat cards (worked well, analytics)
+`SwChart` replaced every Shadleaf chart with no gaps: grouped bars per day with `CategoryFormat.DATE` for the
+tooltip and data table and `setAxisCategoryFormat(DAY)` for the axis, one-series bars with `setShowLegend(false)` and
+`setColor(n)`, and `ValueFormat.INTEGER`. Its "View data" table is a real `<table>`, which made the charts testable
+and accessible for free. `SwStatCard` took both numbers and preformatted text ("2 / 1", "3h 0m") and
+`setHeadingLevel(2)`. Two things to know: a chart draws its own title as a `<figcaption>`, so a card around it needs
+no header of its own (the Shadleaf page had both); and the stat cards carry `sw-card`, so a theme rule written for
+Shadleaf's `.card` had to change.
+
 ## wicket-testkit
 
 ### T1 — Form submits refused by Wicket's resource isolation (feature)
@@ -247,8 +264,8 @@ setting authoritative.
   BCE `entity` packages.
 - Tests of slices not yet ported are still in their old style; convert each slice's tests to given/when/then when
   it is ported.
-- The tickets spec leaves the analytics requirements (`report-ticket-analytics`, `TicketAnalyticsAPI`) to the
-  analytics slice's port; their tests are still in the old style.
+- The analytics requirements cover `TicketAnalyticsAPI`, which stays in `tickets.boundary` because it reads the
+  ticket repository; its tests live with the analytics slice (`AnalyticsTests`).
 - RabbitMQ: the ticket events moved to `tickets.entity`, so their JSON type ids changed and the converter now
   trusts `dev.sivalabs.helpdesk.tickets.entity`. Messages still in the durable notifications queue from before the
   deploy can't be read and go to the dead-letter queue: drain the queue before deploying, or accept losing those

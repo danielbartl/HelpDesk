@@ -1,0 +1,87 @@
+<wicket:extend xmlns:wicket="http://wicket.apache.org">
+<div class="stack">
+    <div class="list-toolbar">
+        <p wicket:id="range" class="muted period-range">27 Oct 2026 – 26 Nov 2026</p>
+        <div wicket:id="period"></div>
+    </div>
+
+    <div class="kpi-grid">
+        <article wicket:id="total"></article>
+        <article wicket:id="active"></article>
+        <article wicket:id="createdAndResolved"></article>
+        <article wicket:id="averageResolution"></article>
+    </div>
+
+    <section class="sw-card">
+        <div class="sw-card-content"><div wicket:id="flow"></div></div>
+    </section>
+
+    <div class="chart-grid">
+        <section class="sw-card">
+            <div class="sw-card-content"><div wicket:id="byStatus"></div></div>
+        </section>
+        <section class="sw-card">
+            <div class="sw-card-content"><div wicket:id="byPriority"></div></div>
+        </section>
+        <section class="sw-card">
+            <div class="sw-card-content"><div wicket:id="byCategory"></div></div>
+        </section>
+        <section class="sw-card">
+            <header class="sw-card-header">
+                <h2 class="sw-card-title">Resolution time by priority</h2>
+                <p wicket:id="resolutionPeriod" class="sw-card-description">Tickets resolved in the last 30 days</p>
+            </header>
+            <div class="sw-card-content sw-table-container">
+                <table wicket:id="resolutionTable">
+                    <thead>
+                    <tr>
+                        <th scope="col">Priority</th>
+                        <th scope="col" data-align="end">Resolved</th>
+                        <th scope="col" data-align="end">Average time</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr wicket:id="priorities">
+                        <td wicket:id="priority">High</td>
+                        <td wicket:id="priorityResolved" data-align="end">4</td>
+                        <td wicket:id="priorityAverage" data-align="end">6h 0m</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <section class="sw-card">
+        <header class="sw-card-header">
+            <h2 class="sw-card-title">Staff workload and performance</h2>
+            <p wicket:id="staffPeriod" class="sw-card-description">Current workload; resolved tickets in the last 30 days</p>
+        </header>
+        <div class="sw-card-content sw-table-container">
+            <table wicket:id="staffTable">
+                <thead>
+                <tr>
+                    <th scope="col">Staff member</th>
+                    <th scope="col" data-align="end">Open</th>
+                    <th scope="col" data-align="end">In progress</th>
+                    <th scope="col" data-align="end">Workload</th>
+                    <th scope="col" data-align="end">Resolved</th>
+                    <th scope="col" data-align="end">Average resolution time</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr wicket:id="staff">
+                    <td><span wicket:id="name">Ravi Kumar</span> <span wicket:id="inactive"></span></td>
+                    <td wicket:id="open" data-align="end">2</td>
+                    <td wicket:id="inProgress" data-align="end">1</td>
+                    <td wicket:id="workload" data-align="end">3</td>
+                    <td wicket:id="resolved" data-align="end">7</td>
+                    <td wicket:id="average" data-align="end">5h 30m</td>
+                </tr>
+                <tr wicket:id="noStaff"><td colspan="6" class="muted">No staff members yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+</wicket:extend>

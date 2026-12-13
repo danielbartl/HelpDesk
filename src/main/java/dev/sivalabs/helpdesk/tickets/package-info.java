@@ -21,7 +21,7 @@
 ///   (`TicketService.onStaffDeactivated`)
 /// - `offer-ticket-tools`: the ticket operations as MCP tools for AI clients (`TicketMcpTools`)
 /// - `report-ticket-analytics`: counts, flows, resolution times and staff performance for the analytics page
-///   (`TicketAnalyticsAPI`); its requirements are written with the analytics slice
+///   (`TicketAnalyticsAPI`); its requirements are stated in the analytics slice's spec, R1 to R5
 ///
 /// ## Requirements
 /// ### R1: Create a ticket

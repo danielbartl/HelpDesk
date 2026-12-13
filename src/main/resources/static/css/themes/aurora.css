@@ -128,13 +128,13 @@
     color: #ffffff;
 }
 
-/* The KPI cards on the analytics page: our own .kpi-grid class, with Shadleaf's .card hook inside it. */
-.kpi-grid > .card {
+/* The KPI cards on the analytics page: our own .kpi-grid class, with Shadwick's stat cards (.sw-card) inside it. */
+.kpi-grid > .sw-card {
     position: relative;
     overflow: hidden;
 }
 
-.kpi-grid > .card::before {
+.kpi-grid > .sw-card::before {
     content: '';
     position: absolute;
     inset: 0 0 auto 0;

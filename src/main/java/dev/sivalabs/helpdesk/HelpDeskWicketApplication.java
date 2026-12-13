@@ -2,6 +2,7 @@ package dev.sivalabs.helpdesk;
 
 import dev.jbaby.shadwick.Shadwick;
 import dev.jbaby.shadwick.Theme;
+import dev.sivalabs.helpdesk.analytics.boundary.AnalyticsPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryFormPage;
 import dev.sivalabs.helpdesk.residents.boundary.AddResidentPage;
@@ -35,6 +36,7 @@ public class HelpDeskWicketApplication extends WebApplication {
 
     /** The paths Wicket serves; {@link WicketConfig} maps the filter to them. */
     static final String[] PATHS = {
+        "/admin/analytics",
         "/admin/categories",
         "/admin/categories/*",
         "/admin/residents",
@@ -90,6 +92,7 @@ public class HelpDeskWicketApplication extends WebApplication {
                     new UrlResourceReference(Url.parse("css/themes/" + theme + ".css")).setContextRelative(true)));
         }
 
+        mountPage("/admin/analytics", AnalyticsPage.class);
         mountPage("/admin/categories", CategoriesPage.class);
         mountPage("/admin/categories/new", CategoryFormPage.class);
         mountPage("/admin/categories/${id}/edit", CategoryFormPage.class);
