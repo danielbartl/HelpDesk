@@ -11,7 +11,8 @@
 * JavaMail, Mailpit
 * Open Telemetry, Grafana LGTM, Prometheus
 * BootUI
-* Thymeleaf, Shadleaf
+* Apache Wicket, Shadwick
+* Thymeleaf (emails)
 * Maven, JUnit, Testcontainers, ArchUnit, Taikai
 * Docker and Docker Compose
 * Mise, Renovate

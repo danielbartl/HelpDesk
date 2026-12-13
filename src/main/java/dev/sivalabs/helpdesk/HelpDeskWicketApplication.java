@@ -1,6 +1,7 @@
 package dev.sivalabs.helpdesk;
 
 import dev.jbaby.shadwick.Shadwick;
+import dev.jbaby.shadwick.Skin;
 import dev.jbaby.shadwick.Theme;
 import dev.jbaby.shadwick.pages.SwAccessDeniedPage;
 import dev.jbaby.shadwick.pages.SwInternalErrorPage;
@@ -37,8 +38,9 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationContext;
 
 /**
- * The Wicket side of the application: it mounts the slices' pages and installs Shadwick. Pages that are still
- * Thymeleaf views are served by Spring MVC; {@link WicketConfig} sends only the mounted paths here.
+ * The application's web pages: it mounts the slices' pages and installs Shadwick. {@link WicketConfig} sends only the
+ * mounted paths here; static files, the MCP endpoint, the actuator and Spring Security's sign-in and sign-out are
+ * served by Spring.
  */
 public class HelpDeskWicketApplication extends WebApplication {
 
@@ -66,12 +68,17 @@ public class HelpDeskWicketApplication extends WebApplication {
 
     private final ApplicationContext applicationContext;
     private final @Nullable String theme;
+    private final Skin skin;
     private final RuntimeConfigurationType configurationType;
 
     public HelpDeskWicketApplication(
-            ApplicationContext applicationContext, @Nullable String theme, RuntimeConfigurationType configurationType) {
+            ApplicationContext applicationContext,
+            @Nullable String theme,
+            Skin skin,
+            RuntimeConfigurationType configurationType) {
         this.applicationContext = applicationContext;
         this.theme = theme;
+        this.skin = skin;
         this.configurationType = configurationType;
     }
 
@@ -104,7 +111,7 @@ public class HelpDeskWicketApplication extends WebApplication {
         // these are looked up first (see ShadwickTexts.properties)
         getResourceSettings().getStringResourceLoaders().addFirst(new ClassStringResourceLoader(ShadwickTexts.class));
 
-        var shadwick = Shadwick.install(this);
+        var shadwick = Shadwick.install(this).setSkin(skin);
         if (theme != null && !theme.isBlank()) {
             shadwick.setDefaultTheme(new Theme(
                     theme,

@@ -1,7 +1,7 @@
 /*
   Orchard: soft, round and friendly.
 
-  Step 4 of the adjustability ladder: a different skin (shadleaf.skin=maia in application-orchard.properties) for the
+  Step 4 of the adjustability ladder: a different skin (app.skin=maia, or APP_SKIN=maia) for the
   shapes, with the tokens of step 3 for the colors. maia gives the pill-shaped buttons and fields and the generous
   spacing; this file only gives plum and apricot, a larger radius and a rounder font.
 */

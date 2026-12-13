@@ -31,8 +31,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The application shell every page extends: the sidebar with the navigation the user's role allows, the breadcrumb,
- * the account menu, the page heading and the messages left by the last action. It does what
- * {@code templates/layout/main.html} does for the Thymeleaf pages, with Shadwick's {@link SwAppLayout}.
+ * the account menu, the page heading and the messages left by the last action, on Shadwick's {@link SwAppLayout}.
  */
 public abstract class HelpDeskPage extends SwAppLayout {
     private static final String APP_NAME = "HelpDesk";

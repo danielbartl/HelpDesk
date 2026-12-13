@@ -3,7 +3,7 @@
 
   Step 5 of the adjustability ladder, in a small dose: the tokens of step 3 for the colors, plus a few rules of our
   own for a violet-to-teal gradient. A token holds a color, and a gradient is not a color, so no token can do this.
-  Each rule targets one of Shadleaf's styling hooks, as listed on the component pages.
+  Each rule targets one of Shadwick's component classes (sw-button, sw-badge, ...).
 */
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
@@ -50,7 +50,7 @@
     --sidebar-border: rgb(255 255 255 / 16%);
     --sidebar-ring: #c9bcff;
 
-    /* Not a Shadleaf token: custom properties of our own, used by the rules below. */
+    /* Not a Shadwick token: custom properties of our own, used by the rules below. */
     --aurora-gradient: linear-gradient(135deg, #6a3fe0 0%, #3a5ae6 55%, #0b7a88 100%);
     --aurora-sidebar: linear-gradient(170deg, #2b1673 0%, #1e2f86 50%, #0a5361 100%);
 }
@@ -102,28 +102,28 @@
   The sidebar. With variant="inset", both the provider (around the inset card) and the sidebar itself paint the
   --sidebar color. Both get the gradient, fixed to the viewport, so the two line up into one.
 */
-.sidebar-provider,
-.sidebar {
+.sw-sidebar-provider,
+.sw-sidebar {
     background-image: var(--aurora-sidebar);
     background-attachment: fixed;
 }
 
 /* The current page in the sidebar: a thin light edge on top of --sidebar-accent. */
-.sidebar-menu-button[aria-current='page'] {
+.sw-sidebar-menu-button[aria-current='page'] {
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
 }
 
 /* The default button has no data-variant: the variant attribute is only there for the other variants. */
-.button:not([data-variant]) {
+.sw-button:not([data-variant]) {
     background-image: var(--aurora-gradient);
     color: #ffffff;
 }
 
-.button:not([data-variant]):hover {
+.sw-button:not([data-variant]):hover {
     filter: brightness(1.1) saturate(1.1);
 }
 
-.badge:not([data-variant]) {
+.sw-badge:not([data-variant]) {
     background-image: var(--aurora-gradient);
     color: #ffffff;
 }

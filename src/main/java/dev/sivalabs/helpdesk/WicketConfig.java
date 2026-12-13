@@ -1,5 +1,6 @@
 package dev.sivalabs.helpdesk;
 
+import dev.jbaby.shadwick.Skin;
 import jakarta.servlet.DispatcherType;
 import java.util.Arrays;
 import org.apache.wicket.RuntimeConfigurationType;
@@ -19,8 +20,8 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
- * Runs Wicket as a servlet filter beside Spring MVC, after Spring Security. Only the paths of pages already ported to
- * Wicket reach it; every other request goes on to Spring MVC.
+ * Runs Wicket as a servlet filter, after Spring Security. Only the paths of the application's pages reach it; every
+ * other request (static files, the MCP endpoint, the actuator) goes on to Spring MVC.
  */
 @Configuration
 class WicketConfig {
@@ -29,9 +30,13 @@ class WicketConfig {
     FilterRegistrationBean<WicketFilter> wicketFilter(
             ApplicationContext applicationContext,
             @Value("${app.theme:#{null}}") @Nullable String theme,
+            @Value("${app.skin:vega}") String skin,
             @Value("${app.wicket.configuration:deployment}") String configuration) {
         var application = new HelpDeskWicketApplication(
-                applicationContext, theme, RuntimeConfigurationType.valueOf(configuration.toUpperCase()));
+                applicationContext,
+                theme,
+                Skin.valueOf(skin.toUpperCase()),
+                RuntimeConfigurationType.valueOf(configuration.toUpperCase()));
         var registration = new FilterRegistrationBean<>(new WicketFilter(application));
         // Wicket keeps its applications in a JVM-wide registry by filter name: one name per Spring context, so that
         // tests running several contexts side by side don't collide

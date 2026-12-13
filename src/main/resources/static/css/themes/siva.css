@@ -42,7 +42,7 @@
     --sidebar-border: rgb(255 255 255 / 30%);
     --sidebar-ring: #ffe066;
 
-    /* Not Shadleaf tokens: our own, for the rules below. */
+    /* Not Shadwick tokens: our own, for the rules below. */
     --siva-ink: #1b1340;
     --siva-shadow: 4px 4px 0 var(--siva-ink);
     --siva-shadow-sm: 2px 2px 0 var(--siva-ink);
@@ -92,101 +92,101 @@
 
 /* Headings: tight and heavy. */
 h1,
-.card-title {
+.sw-card-title {
     font-weight: 800;
     letter-spacing: -0.02em;
 }
 
 /* Buttons: an ink outline and a hard shadow, which the button "presses" into while it is held down. */
-.button:not([data-variant='ghost'], [data-variant='link']) {
+.sw-button:not([data-variant='ghost'], [data-variant='link']) {
     border: 2px solid var(--border);
     box-shadow: var(--siva-shadow-sm);
     font-weight: 700;
 }
 
-.button:not([data-variant='ghost'], [data-variant='link']):active {
+.sw-button:not([data-variant='ghost'], [data-variant='link']):active {
     translate: 2px 2px;
     box-shadow: none;
 }
 
-.button[data-variant='outline'] {
+.sw-button[data-variant='outline'] {
     background: var(--card);
 }
 
-.button[data-variant='outline']:hover,
-.button[data-variant='ghost']:hover {
+.sw-button[data-variant='outline']:hover,
+.sw-button[data-variant='ghost']:hover {
     background: var(--accent);
     color: var(--accent-foreground);
 }
 
 /* The current page of a filter (Last 30 days): yellow, like the current page in the sidebar. */
-.button[aria-current='page'] {
+.sw-button[aria-current='page'] {
     background: var(--accent);
     color: var(--accent-foreground);
 }
 
 /* Cards and the inset that holds the page: ink outline, hard shadow. */
-.card,
-.sidebar-inset {
+.sw-card,
+.sw-sidebar-inset {
     border: 2px solid var(--border);
     box-shadow: var(--siva-shadow);
 }
 
 /* Badges: solid colors with an outline, instead of tints. */
-.badge {
+.sw-badge {
     border: 1.5px solid var(--border);
     font-weight: 700;
 }
 
-.badge:not([data-variant]) {
+.sw-badge:not([data-variant]) {
     background: var(--primary);
     color: var(--primary-foreground);
 }
 
-.badge[data-variant='outline'] {
+.sw-badge[data-variant='outline'] {
     background: var(--card);
     color: var(--foreground);
 }
 
-.badge[data-variant='destructive'] {
+.sw-badge[data-variant='destructive'] {
     background: var(--destructive);
     color: #ffffff;
 }
 
 /* The ticket statuses of application.css, as solid colors. */
-.badge[data-status='OPEN'] {
+.sw-badge[data-status='OPEN'] {
     background: var(--info);
 }
 
-.badge[data-status='IN_PROGRESS'] {
+.sw-badge[data-status='IN_PROGRESS'] {
     background: var(--warning);
 }
 
-.badge[data-status='RESOLVED'] {
+.sw-badge[data-status='RESOLVED'] {
     background: var(--success);
 }
 
-.badge[data-status]:not([data-status='CLOSED']) {
+.sw-badge[data-status]:not([data-status='CLOSED']) {
     color: #1b1340;
 }
 
 /* Form controls: a thicker outline. */
-.input,
-.textarea,
-.native-select {
+.sw-input,
+.sw-textarea,
+.sw-native-select {
     border-width: 2px;
     background: var(--card);
 }
 
 /* Tables: a yellow header between two ink lines. */
-.table thead th {
+.sw-table thead th {
     background: var(--accent);
     color: var(--accent-foreground);
     border-block: 2px solid var(--border);
 }
 
 /* The sidebar: the current page stands out like a sticker. */
-.sidebar-menu-button[aria-current='page'] {
+.sw-sidebar-menu-button[aria-current='page'] {
     outline: 2px solid var(--border);
     box-shadow: var(--siva-shadow-sm);
     font-weight: 700;
@@ -199,7 +199,7 @@ h1,
 }
 
 /* Toasts get the same outline and shadow as the cards. */
-.toast {
+.sw-toast {
     border: 2px solid var(--border);
     box-shadow: var(--siva-shadow);
 }

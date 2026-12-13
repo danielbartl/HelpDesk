@@ -50,7 +50,7 @@
 }
 
 /*
-  Every token above needs a dark value as well. Shadleaf's own .dark values sit in a cascade layer, so they lose
+  Every token above needs a dark value as well. Shadwick's own .dark values sit in a cascade layer, so they lose
   against the :root block above, which is not in a layer. Without this block, dark mode would keep the light colors.
 */
 .dark {

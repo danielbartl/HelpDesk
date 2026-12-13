@@ -1,5 +1,6 @@
 package dev.sivalabs.helpdesk;
 
+import dev.jbaby.shadwick.Skin;
 import org.apache.wicket.RuntimeConfigurationType;
 import org.apache.wicket.protocol.http.mock.MockHttpServletRequest;
 import org.apache.wicket.request.IRequestHandler;
@@ -14,7 +15,8 @@ import org.springframework.context.ApplicationContext;
 public class BrowserLikeWicketTester extends WicketTester {
 
     public BrowserLikeWicketTester(ApplicationContext applicationContext) {
-        super(new HelpDeskWicketApplication(applicationContext, "siva", RuntimeConfigurationType.DEVELOPMENT));
+        super(new HelpDeskWicketApplication(
+                applicationContext, "siva", Skin.VEGA, RuntimeConfigurationType.DEVELOPMENT));
     }
 
     @Override

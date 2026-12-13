@@ -3,9 +3,9 @@
 Features, improvements and bugs found while porting the HelpDesk UI, for the libraries they belong to. Each entry
 says what happened in HelpDesk and what would fix it. Kept up to date slice by slice.
 
-**Status:** every page is a Wicket page: `categories` (spike), `residents`, `staff`, `tickets`, `analytics`,
-`assistant`, and `home` and `shell` (landing, home, sign-in and error pages). Next: remove the Thymeleaf UI,
-Shadleaf and htmx.
+**Status:** done. Every page is a Wicket page: `categories` (spike), `residents`, `staff`, `tickets`, `analytics`,
+`assistant`, and `home` and `shell` (landing, home, sign-in and error pages). Shadleaf, htmx and the Thymeleaf
+layouts are gone; Thymeleaf renders only the emails.
 
 Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.3.0, wicket-testkit 0.4.0,
 fullstack4j skill (starters 0.7.0 not used), JDK 25.
@@ -150,7 +150,8 @@ the most time: `FilterRegistrationBean<WicketFilter>`, `SpringComponentInjector`
 The HelpDesk themes (`static/css/themes/*.css`, shadcn tokens) dropped in unchanged as Shadwick themes via a
 context-relative `UrlResourceReference`. They `@import` Google Fonts, which Wicket's default CSP blocks; HelpDesk
 adds `fonts.googleapis.com` to `style-src` and `fonts.gstatic.com` to `font-src`. The theming guide mentions the CSP
-for fonts but could show these two lines.
+for fonts but could show these two lines. "Unchanged" held for the tokens only; the themes' own rules did not carry
+over (S15).
 
 ### S4 — Documentation site unreachable (bug, hosting)
 `https://shadwick.dev/` and `/llms.txt` timed out (no data for 30 s, twice) on 2026-12-13; the GitHub repo and its
@@ -257,6 +258,18 @@ reading application resources first), and a test that an override in the applica
 Thymeleaf form with no gaps, Spring Security still checking the credentials. `SwSiteHeader` and `SwModeToggle`
 made the public layout, the light and dark mode included, which the Thymeleaf pages had through Shadleaf.
 
+### S15 — Shadleaf themes and skins don't carry over, and nothing says so (docs, cleanup)
+The HelpDesk themes add a few rules of their own on Shadleaf's component classes (`.button`, `.badge`, `.card`,
+`.sidebar-menu-button[aria-current='page']`, `.table thead th`, `.toast`, ...). Shadwick prefixes the same classes
+with `sw-` (`.sw-button`, `.sw-badge`, ...), so from the first ported page on those rules matched nothing: the siva
+theme lost its ink outlines and hard shadows, and aurora its gradient buttons, without any error. The attributes the
+rules select on are the same (`data-variant`, absent for the default variant; `aria-current`), and Shadwick keeps its
+own rules in cascade layers, so renaming the classes was the whole fix. Likewise the `shadleaf.skin` property
+(`SHADLEAF_SKIN`) was silently ignored: Shadwick takes its skin from `ShadwickSettings.setSkin(Skin)`. HelpDesk now
+reads `app.skin` (`APP_SKIN`, default `vega`) and passes it on.
+**Suggestion:** a "Coming from Shadleaf" page: the `sw-` prefix on every class (unchanged attributes and tokens), the
+skin setting, and that a theme's tokens carry over as they are.
+
 ## wicket-testkit
 
 ### T1 — Form submits refused by Wicket's resource isolation (feature)
@@ -315,14 +328,15 @@ setting authoritative.
 
 ## HelpDesk: temporary state to clean up
 
-- The Wicket paths in `HelpDeskWicketApplication.PATHS` grow with each ported slice (the Spring CSRF exemption is
-  derived from them by `WicketConfig.wicketRequests()`); at the end they become `/*`.
+- The Wicket paths in `HelpDeskWicketApplication.PATHS` stay an explicit list rather than `/*`: the Spring CSRF
+  exemption is derived from them (`WicketConfig.wicketRequests()`), and with `/*` it would cover Spring Security's
+  `/logout` too.
 - `FieldErrors` and `CommandFields` (shell) exist because of S5.
 - `NavigationTarget` exists only because of S1.
 - `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts
   BCE `entity` packages.
-- Tests of slices not yet ported are still in their old style; convert each slice's tests to given/when/then when
-  it is ported.
+- The tests outside the ported pages (`AccessPolicyTests`, `AuthorizationTests`, `KnowledgeBaseTests`,
+  `MarkdownSectionsTests`, `TimeZoneTests`) are still in their old style.
 - The analytics requirements cover `TicketAnalyticsAPI`, which stays in `tickets.boundary` because it reads the
   ticket repository; its tests live with the analytics slice (`AnalyticsTests`).
 - RabbitMQ: the ticket events moved to `tickets.entity`, so their JSON type ids changed and the converter now

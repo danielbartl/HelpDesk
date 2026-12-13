@@ -18,9 +18,6 @@
         <spring-modulith.version>2.2.0</spring-modulith.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <tc-mailpit.version>1.4.0</tc-mailpit.version>
-        <htmx.org.version>4.0.2</htmx.org.version>
-        <htmx-spring-boot-thymeleaf.version>6.0.1</htmx-spring-boot-thymeleaf.version>
-        <shadleaf-spring-boot-starter.version>1.2.0</shadleaf-spring-boot-starter.version>
         <wicket.version>11.0.0</wicket.version>
         <shadwick.version>0.3.0</shadwick.version>
         <objenesis.version>3.3</objenesis.version>
@@ -93,21 +90,7 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.thymeleaf.extras</groupId>
-            <artifactId>thymeleaf-extras-springsecurity6</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.github.wimdeblauwe</groupId>
-            <artifactId>htmx-spring-boot-thymeleaf</artifactId>
-            <version>${htmx-spring-boot-thymeleaf.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.github.wimdeblauwe</groupId>
-            <artifactId>shadleaf-spring-boot-starter</artifactId>
-            <version>${shadleaf-spring-boot-starter.version}</version>
-        </dependency>
-        <!-- Wicket pages with Shadwick components; they replace the Thymeleaf pages slice by slice. -->
+        <!-- The web pages: Wicket with Shadwick components. Thymeleaf above renders only the emails. -->
         <dependency>
             <groupId>org.apache.wicket</groupId>
             <artifactId>wicket-core</artifactId>
@@ -191,15 +174,6 @@
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-vector-store-advisor</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.webjars</groupId>
-            <artifactId>webjars-locator-lite</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.webjars.npm</groupId>
-            <artifactId>htmx.org</artifactId>
-            <version>${htmx.org.version}</version>
         </dependency>
         <dependency>
             <groupId>com.julien-dubois.bootui</groupId>

@@ -19,10 +19,7 @@ class WebSecurityConfig {
     private static final String[] PUBLIC_RESOURCES = {
         "/",
         "/css/**",
-        "/js/**",
         "/images/**",
-        "/webjars/**",
-        "/shadleaf/**",
         "/favicon.ico",
         "/actuator/health/**",
         "/actuator/info/**",

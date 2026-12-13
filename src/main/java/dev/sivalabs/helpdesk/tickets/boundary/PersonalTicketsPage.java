@@ -125,8 +125,11 @@ abstract class PersonalTicketsPage extends HelpDeskPage {
 
     @Override
     protected void onDetach() {
-        // the counts are read by the filter's chips and the visibility checks, which hold no model of their own
-        counts.detach();
+        // the counts are read by the filter's chips and the visibility checks, which hold no model of their own; a
+        // refused user never gets them, since onInitialize throws first
+        if (counts != null) {
+            counts.detach();
+        }
         super.onDetach();
     }
 }
