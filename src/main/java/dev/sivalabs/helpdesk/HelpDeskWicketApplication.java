@@ -3,6 +3,7 @@ package dev.sivalabs.helpdesk;
 import dev.jbaby.shadwick.Shadwick;
 import dev.jbaby.shadwick.Theme;
 import dev.sivalabs.helpdesk.analytics.boundary.AnalyticsPage;
+import dev.sivalabs.helpdesk.assistant.boundary.AssistantPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryFormPage;
 import dev.sivalabs.helpdesk.residents.boundary.AddResidentPage;
@@ -43,6 +44,7 @@ public class HelpDeskWicketApplication extends WebApplication {
         "/admin/residents/*",
         "/admin/staff",
         "/admin/staff/*",
+        "/assistant",
         "/tickets",
         "/tickets/*",
         "/wicket/*"
@@ -101,6 +103,7 @@ public class HelpDeskWicketApplication extends WebApplication {
         mountPage("/admin/staff", StaffPage.class);
         mountPage("/admin/staff/new", AddStaffMemberPage.class);
         mountPage("/admin/staff/${id}/edit", EditStaffMemberPage.class);
+        mountPage("/assistant", AssistantPage.class);
         mountPage("/tickets", AllTicketsPage.class);
         mountPage("/tickets/mine", MyTicketsPage.class);
         mountPage("/tickets/assigned", AssignedTicketsPage.class);

@@ -3,7 +3,7 @@
 Features, improvements and bugs found while porting the HelpDesk UI, for the libraries they belong to. Each entry
 says what happened in HelpDesk and what would fix it. Kept up to date slice by slice.
 
-**Status:** `categories` (spike), `residents`, `staff`, `tickets` and `analytics` ported. Next: assistant → home,
+**Status:** `categories` (spike), `residents`, `staff`, `tickets`, `analytics` and `assistant` ported. Next: home,
 login, error pages; then remove the Thymeleaf UI, Shadleaf and htmx.
 
 Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.3.0, wicket-testkit 0.4.0,
@@ -196,6 +196,36 @@ and accessible for free. `SwStatCard` took both numbers and preformatted text ("
 `setHeadingLevel(2)`. Two things to know: a chart draws its own title as a `<figcaption>`, so a card around it needs
 no header of its own (the Shadleaf page had both); and the stat cards carry `sw-card`, so a theme rule written for
 Shadleaf's `.card` had to change.
+
+### S10 — A message box that says why it refused a message (feature, assistant)
+The assistant's old form answered a blank question with "Type a question" and a long one with "Questions must be at
+most 2000 characters". `SwMessageInput` drops a blank message without a word, so `onSend` never sees it. And if
+`onSend` refused a message, by putting an error on the box, the box would still be emptied: `sendMessage` clears the
+text whatever `onSend` did, so the user would lose what they typed. HelpDesk makes the box required
+(`getBox().getInput().setRequired(true)`), uses `setMaxLength(2000)` and words both rules in
+`AssistantPage.properties` (`Required`, `StringValidator.maximum`). The rules stay in the page, where the old
+controller's form had them; rules a use case already checks would have to be repeated there.
+**Suggestion:** `setRequired(boolean)` with its own message resource, and keep the text when `onSend` left an error
+on the box (or offer a `reject(String)` for it), so a use case can refuse a message.
+
+### S11 — Sources without a link (feature, assistant)
+`SwMessageList.setSources` takes `MessageSource(label, url)` and requires the URL. The assistant's sources are
+knowledge base sections ("Amenities - Swimming pool") with no page of their own, so HelpDesk shows them as outline
+badges in the actions slot, beside the ticket drafts, instead.
+**Suggestion:** `MessageSource.of(label)` for a source shown as text; the list already renders a source without an
+`href` as its label.
+
+### S12 — Answers written in the background (worked well, assistant)
+`SwMessageList.setPending` with `SwMessageInput.setUpdates` replaced the htmx spinner (`hx-trigger="load"` on a
+fragment that asked for the answer) with no script of HelpDesk's own: the question shows at once, the pending turn
+polls, and the list shows the answer when the pending model turns false, also after the page is opened again. The
+application's part was small: the use case runs the model on Spring's `applicationTaskExecutor`, wrapped in
+`DelegatingSecurityContextRunnable` so that the model's tools run as the signed-in user, and the questions waiting
+for an answer are transient in the session-held conversation, so a stored and restored session doesn't wait forever.
+Tests wait with Awaitility and then run `tester.executeAllTimerBehaviors(page)`. One difference: without
+JavaScript, the old page answered before redirecting; now the pending turn's no-script link checks again.
+**Suggestion (fullstack4j):** a recipe for background work in `layout.md` and `testing.md`: where the executor
+goes, passing the security context on, and how a test waits for the result.
 
 ## wicket-testkit
 

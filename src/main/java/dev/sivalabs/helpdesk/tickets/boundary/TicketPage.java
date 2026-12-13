@@ -31,7 +31,8 @@ public class TicketPage extends HelpDeskPage {
         super(parameters);
     }
 
-    static PageParameters parametersFor(long ticketId) {
+    /** The parameters that open the ticket with the id. */
+    public static PageParameters parametersFor(long ticketId) {
         return new PageParameters().set("id", ticketId);
     }
 

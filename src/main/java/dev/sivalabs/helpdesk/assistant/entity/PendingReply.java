@@ -1,11 +1,10 @@
-package dev.sivalabs.helpdesk.assistant;
+package dev.sivalabs.helpdesk.assistant.entity;
 
 import java.io.Serializable;
 import java.util.List;
 
 /**
- * A question the user sent that the assistant has not answered yet: the page shows a spinner for it, which asks for
- * the answer in a request of its own.
+ * A question the user sent that the assistant has not answered yet.
  *
  * @param history the conversation before the question
  */

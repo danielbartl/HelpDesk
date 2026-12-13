@@ -1,0 +1,38 @@
+<wicket:extend xmlns:wicket="http://wicket.apache.org">
+<div class="assistant">
+    <section wicket:id="card">
+        <header class="sw-card-header">
+            <h2 class="sw-card-title">Ask the assistant</h2>
+            <p wicket:id="introduction" class="sw-card-description">Questions about community rules, amenities,
+                maintenance and emergencies, answered from the community's documents.</p>
+            <div class="sw-card-action">
+                <form wicket:id="newConversation">
+                    <button wicket:id="clear" type="submit"><i wicket:id="icon"></i>New conversation</button>
+                </form>
+            </div>
+        </header>
+        <div class="sw-card-content stack">
+            <div wicket:id="empty"></div>
+            <div wicket:id="messages"></div>
+        </div>
+        <footer class="sw-card-footer">
+            <div wicket:id="question" class="chat-question"></div>
+        </footer>
+    </section>
+</div>
+
+<wicket:fragment wicket:id="extras">
+    <div wicket:id="draft" class="ticket-draft">
+        <p class="ticket-draft-label">Draft ticket</p>
+        <dl wicket:id="draftFields" class="ticket-draft-fields"></dl>
+        <form wicket:id="createForm">
+            <button wicket:id="create" type="submit"><i wicket:id="icon"></i>Create ticket</button>
+        </form>
+        <a wicket:id="viewTicket"><i wicket:id="icon"></i><span wicket:id="label">View ticket #100</span></a>
+    </div>
+    <p wicket:id="sources" class="chat-sources">
+        <span class="muted">Sources:</span>
+        <wicket:container wicket:id="source"><span wicket:id="badge">Amenities - Swimming pool</span></wicket:container>
+    </p>
+</wicket:fragment>
+</wicket:extend>

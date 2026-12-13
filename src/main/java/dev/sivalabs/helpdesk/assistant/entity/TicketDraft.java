@@ -1,4 +1,4 @@
-package dev.sivalabs.helpdesk.assistant;
+package dev.sivalabs.helpdesk.assistant.entity;
 
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
 import java.io.Serializable;

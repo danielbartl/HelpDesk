@@ -1,21 +1,30 @@
-package dev.sivalabs.helpdesk.assistant;
+package dev.sivalabs.helpdesk.assistant.control;
 
+import dev.sivalabs.helpdesk.assistant.entity.ChatTurn;
+import dev.sivalabs.helpdesk.assistant.entity.Conversation;
+import dev.sivalabs.helpdesk.assistant.entity.PendingReply;
+import dev.sivalabs.helpdesk.assistant.entity.TicketDraft;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
 import dev.sivalabs.helpdesk.knowledgebase.KnowledgeBaseAPI;
 import dev.sivalabs.helpdesk.knowledgebase.KnowledgeSnippet;
+import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.tickets.boundary.TicketAPI;
 import dev.sivalabs.helpdesk.users.AccessPolicy;
 import dev.sivalabs.helpdesk.users.SecurityUser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.concurrent.DelegatingSecurityContextRunnable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -23,7 +32,7 @@ import org.springframework.stereotype.Service;
  * model to answer from them only, with the recent conversation for follow-up questions. Can raise tickets too.
  */
 @Service
-class AssistantService {
+public class AssistantService {
     private static final Logger LOG = LoggerFactory.getLogger(AssistantService.class);
 
     static final int CONTEXT_SECTIONS = 4;
@@ -58,43 +67,59 @@ class AssistantService {
             You cannot raise tickets for this user. If they report a problem, tell them that residents and
             administrators raise tickets.""";
 
+    static final String UNAVAILABLE =
+            "Sorry, I can't answer right now because the AI service is not available. Please try again later.";
+
     private final ChatClient chatClient;
     private final KnowledgeBaseAPI knowledgeBase;
     private final TicketAPI ticketAPI;
     private final CategoryAPI categoryAPI;
     private final AccessPolicy accessPolicy;
+    private final TaskExecutor executor;
 
     AssistantService(
             ChatClient.Builder chatClientBuilder,
             KnowledgeBaseAPI knowledgeBase,
             TicketAPI ticketAPI,
             CategoryAPI categoryAPI,
-            AccessPolicy accessPolicy) {
+            AccessPolicy accessPolicy,
+            @Qualifier("applicationTaskExecutor") TaskExecutor executor) {
         this.chatClient = chatClientBuilder.build();
         this.knowledgeBase = knowledgeBase;
         this.ticketAPI = ticketAPI;
         this.categoryAPI = categoryAPI;
         this.accessPolicy = accessPolicy;
+        this.executor = executor;
     }
 
-    boolean canCreateTickets(Object principal) {
+    public boolean canCreateTickets(@Nullable Object principal) {
         return accessPolicy.canCreateTicket(principal) && principal instanceof SecurityUser;
     }
 
     /**
-     * Answers the question; for users who may create tickets, the model is also given {@link TicketTools} to propose
-     * tickets.
+     * Adds the question to the conversation and answers it in the background, as the signed-in user: the answer, or
+     * an apology when the model fails, joins the conversation when it is ready.
      */
-    AssistantReply ask(List<ChatTurn> history, String question, Object principal) {
+    public void ask(Conversation conversation, String question, Object principal) {
+        var pending = conversation.ask(question);
+        executor.execute(
+                new DelegatingSecurityContextRunnable(() -> conversation.answer(pending, answer(pending, principal))));
+    }
+
+    /**
+     * The answer to a question; for users who may create tickets, the model is also given {@link TicketTools} to
+     * propose tickets.
+     */
+    private ChatTurn answer(PendingReply question, Object principal) {
         try {
-            var snippets = knowledgeBase.search(question, CONTEXT_SECTIONS);
+            var snippets = knowledgeBase.search(question.question(), CONTEXT_SECTIONS);
             var tools = canCreateTickets(principal) ? new TicketTools(categoryAPI) : null;
             var prompt = chatClient
                     .prompt()
                     .system(SYSTEM_PROMPT.formatted(
                             tools == null ? CANNOT_CREATE_TICKETS : CAN_CREATE_TICKETS, context(snippets)))
-                    .messages(historyMessages(history))
-                    .user(question);
+                    .messages(historyMessages(question.history()))
+                    .user(question.question());
             if (tools != null) {
                 prompt = prompt.tools(tools);
             }
@@ -105,27 +130,40 @@ class AssistantService {
                     .toList();
             LOG.info("Assistant answered a question using {} knowledge base sections", snippets.size());
             var drafts = tools == null ? List.<TicketDraft>of() : tools.drafts();
-            return new AssistantReply(answer == null ? "" : answer.strip(), sources, drafts);
+            return ChatTurn.answer(answer == null ? "" : answer.strip(), sources, drafts);
         } catch (RuntimeException e) {
             LOG.error("Assistant failed to answer", e);
-            throw new AssistantUnavailableException(e);
+            return ChatTurn.failure(UNAVAILABLE);
         }
     }
 
     /**
-     * Creates the ticket the user confirmed, raised by them and assigned as from the New Ticket page.
+     * Creates the ticket of a draft proposed in the conversation, raised by the user and assigned as from the New
+     * Ticket page, and says so in the conversation; a draft's ticket is created once.
      *
-     * @throws IllegalArgumentException when the draft's category is no longer active
+     * @throws ResourceNotFoundException when the draft is not one of the conversation
      */
-    Long createTicket(TicketDraft draft, Object principal) {
+    public void createTicket(Conversation conversation, String draftId, Object principal) {
         if (!canCreateTickets(principal)) {
             throw new AccessDeniedException("You cannot create tickets");
         }
+        var draft = conversation.findDraft(draftId).orElseThrow(() -> new ResourceNotFoundException("Draft not found"));
+        if (conversation.createdTickets().containsKey(draftId)) {
+            return;
+        }
         var userId = ((SecurityUser) principal).getId();
-        var id = ticketAPI.createTicket(
-                draft.title(), draft.description(), draft.priority(), draft.categoryId(), userId);
-        LOG.info("Ticket #{} created from an assistant draft by user {}", id, userId);
-        return id;
+        try {
+            var id = ticketAPI.createTicket(
+                    draft.title(), draft.description(), draft.priority(), draft.categoryId(), userId);
+            LOG.info("Ticket #{} created from an assistant draft by user {}", id, userId);
+            conversation.markCreated(draftId, id);
+            conversation.add(ChatTurn.info("Ticket #" + id + " \"" + draft.title()
+                    + "\" has been created. Open it from the draft above to follow its progress."));
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Ticket from an assistant draft not created: {}", e.getMessage(), e);
+            conversation.add(ChatTurn.failure("The ticket was not created: its category is no longer active."
+                    + " Describe the problem again and I will prepare a new draft."));
+        }
     }
 
     private static String context(List<KnowledgeSnippet> snippets) {
