@@ -1,0 +1,21 @@
+<wicket:extend xmlns:wicket="http://wicket.apache.org">
+<div class="stack">
+    <p wicket:id="welcome" class="welcome">Welcome back, Priya Nair.</p>
+    <section wicket:id="shortcuts" aria-labelledby="shortcuts-heading" class="stack">
+        <h2 id="shortcuts-heading" class="section-heading">Shortcuts</h2>
+        <ul class="shortcut-grid">
+            <li wicket:id="shortcut">
+                <a wicket:id="link" class="shortcut">
+                    <section wicket:id="card">
+                        <header class="sw-card-header">
+                            <span class="shortcut-icon" aria-hidden="true"><i wicket:id="icon"></i></span>
+                            <h3 wicket:id="title" class="sw-card-title">My tickets</h3>
+                            <p wicket:id="description" class="sw-card-description">Follow the progress of the tickets you raised.</p>
+                        </header>
+                    </section>
+                </a>
+            </li>
+        </ul>
+    </section>
+</div>
+</wicket:extend>

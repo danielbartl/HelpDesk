@@ -36,9 +36,12 @@ slices use BCE packages: pages live in `<slice>.boundary`, their markup in `src/
 - **Forms bind a `CompoundPropertyModel`** over a small mutable class whose fields are named like the use case's
   command's components, so `FieldErrors` can show a rejected command's violations next to the fields.
 - **Shared pieces are in `shell.boundary`**: `HelpDeskPage` (layout, sidebar, breadcrumb, `idParameter()`),
-  `Fields` (text, email, new password, tel, text area, select with a prompt), `AddLink`, `CancelLink`, `SaveButton`,
-  `ActiveBadge`, `ToggleActiveForm`, `VisibleWhen`, `DateLabel` (`withTime` for date and time), `FieldErrors`,
-  `SignedIn` (the principal, for use cases that take it). Move something there when a second page needs it.
+  `PublicPage` (the layout for visitors: landing and sign-in), `Fields` (text, email, new password, tel, text area,
+  select with a prompt), `AddLink`, `CancelLink`, `SaveButton`, `ActiveBadge`, `ToggleActiveForm`, `VisibleWhen`, `DateLabel` (`withTime` for date and time), `FieldErrors`,
+  `SignedIn` (the principal, for use cases that take it; the user's name), `CsrfFields` (Spring's token, for forms
+  that post to Spring Security). Move something there when a second page needs it.
+- **Error pages are Shadwick's** (`/errors/403`, `/404`, `/500`), shown by the servlet container; HelpDesk words
+  Shadwick's texts in `ShadwickTexts.properties`, which is read before a component's own properties.
 - **Refusals and missing records are exceptions**: a page throws `AccessDeniedException` when the user may not open
   it, and lets the use case's `ResourceNotFoundException` through; `HelpDeskExceptionMapper` answers 403 and 404.
 - Page tests use wicket-testkit with `BrowserLikeWicketTester` and locate by label or `wicket:id`, so keep ids stable.

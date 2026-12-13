@@ -8,11 +8,8 @@ import dev.jbaby.shadwick.components.SwFeedbackPanel;
 import dev.jbaby.shadwick.components.SwUserMenu;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.users.AccessPolicy;
-import dev.sivalabs.helpdesk.users.SecurityUser;
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 import org.apache.wicket.Component;
 import org.apache.wicket.markup.head.CssHeaderItem;
@@ -31,9 +28,6 @@ import org.apache.wicket.request.resource.UrlResourceReference;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.apache.wicket.util.string.StringValueConversionException;
 import org.jspecify.annotations.Nullable;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.csrf.CsrfToken;
 
 /**
  * The application shell every page extends: the sidebar with the navigation the user's role allows, the breadcrumb,
@@ -190,17 +184,10 @@ public abstract class HelpDeskPage extends SwAppLayout {
 
     @Override
     protected Component newSidebarFooter(String id) {
-        return new SwUserMenu(id, () -> currentUser().name())
-                .setDetail(() -> currentUser().email())
+        return new SwUserMenu(id, SignedIn::name)
+                .setDetail(SignedIn::email)
                 .setSignOutUrl("/logout")
-                .setSignOutFields(() -> csrfFields());
-    }
-
-    /** Spring Security's CSRF token for this request, posted with the sign-out form. */
-    private Map<String, String> csrfFields() {
-        var request = (HttpServletRequest) getRequest().getContainerRequest();
-        var token = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
-        return token == null ? Map.of() : Map.of(token.getParameterName(), token.getToken());
+                .setSignOutFields(CsrfFields::ofThisRequest);
     }
 
     private static String url(String contextRelativePath) {
@@ -211,14 +198,4 @@ public abstract class HelpDeskPage extends SwAppLayout {
     protected static @Nullable Object principal() {
         return SignedIn.principal();
     }
-
-    private static Account currentUser() {
-        if (principal() instanceof SecurityUser user) {
-            return new Account(user.getName(), user.getUsername());
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return new Account(authentication == null ? null : authentication.getName(), null);
-    }
-
-    private record Account(@Nullable String name, @Nullable String email) {}
 }

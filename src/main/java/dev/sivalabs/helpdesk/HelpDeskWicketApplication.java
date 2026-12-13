@@ -2,12 +2,18 @@ package dev.sivalabs.helpdesk;
 
 import dev.jbaby.shadwick.Shadwick;
 import dev.jbaby.shadwick.Theme;
+import dev.jbaby.shadwick.pages.SwAccessDeniedPage;
+import dev.jbaby.shadwick.pages.SwInternalErrorPage;
+import dev.jbaby.shadwick.pages.SwNotFoundPage;
 import dev.sivalabs.helpdesk.analytics.boundary.AnalyticsPage;
 import dev.sivalabs.helpdesk.assistant.boundary.AssistantPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryFormPage;
+import dev.sivalabs.helpdesk.home.boundary.HomePage;
+import dev.sivalabs.helpdesk.home.boundary.LandingPage;
 import dev.sivalabs.helpdesk.residents.boundary.AddResidentPage;
 import dev.sivalabs.helpdesk.residents.boundary.ResidentsPage;
+import dev.sivalabs.helpdesk.shell.boundary.LoginPage;
 import dev.sivalabs.helpdesk.staff.boundary.AddStaffMemberPage;
 import dev.sivalabs.helpdesk.staff.boundary.EditStaffMemberPage;
 import dev.sivalabs.helpdesk.staff.boundary.StaffPage;
@@ -25,6 +31,7 @@ import org.apache.wicket.protocol.http.ResourceIsolationRequestCycleListener;
 import org.apache.wicket.protocol.http.WebApplication;
 import org.apache.wicket.request.Url;
 import org.apache.wicket.request.resource.UrlResourceReference;
+import org.apache.wicket.resource.loader.ClassStringResourceLoader;
 import org.apache.wicket.spring.injection.annot.SpringComponentInjector;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationContext;
@@ -37,6 +44,7 @@ public class HelpDeskWicketApplication extends WebApplication {
 
     /** The paths Wicket serves; {@link WicketConfig} maps the filter to them. */
     static final String[] PATHS = {
+        "/",
         "/admin/analytics",
         "/admin/categories",
         "/admin/categories/*",
@@ -45,10 +53,16 @@ public class HelpDeskWicketApplication extends WebApplication {
         "/admin/staff",
         "/admin/staff/*",
         "/assistant",
+        "/errors/*",
+        "/home",
+        "/login",
         "/tickets",
         "/tickets/*",
         "/wicket/*"
     };
+
+    /** Where the error pages are mounted, followed by the HTTP status. */
+    static final String ERROR_PAGES = "/errors/";
 
     private final ApplicationContext applicationContext;
     private final @Nullable String theme;
@@ -61,10 +75,10 @@ public class HelpDeskWicketApplication extends WebApplication {
         this.configurationType = configurationType;
     }
 
-    /** There is no Wicket home page yet: {@code /} and {@code /home} are still Spring MVC views. */
+    /** The landing page at {@code /}, which sends a signed-in user on to {@code /home}. */
     @Override
     public Class<? extends Page> getHomePage() {
-        return CategoriesPage.class;
+        return LandingPage.class;
     }
 
     @Override
@@ -86,6 +100,10 @@ public class HelpDeskWicketApplication extends WebApplication {
                 .add(CSPDirective.STYLE_SRC, "https://fonts.googleapis.com")
                 .add(CSPDirective.FONT_SRC, "https://fonts.gstatic.com");
 
+        // HelpDesk's wording of Shadwick's texts: a component's own properties come before the application's, so
+        // these are looked up first (see ShadwickTexts.properties)
+        getResourceSettings().getStringResourceLoaders().addFirst(new ClassStringResourceLoader(ShadwickTexts.class));
+
         var shadwick = Shadwick.install(this);
         if (theme != null && !theme.isBlank()) {
             shadwick.setDefaultTheme(new Theme(
@@ -94,6 +112,12 @@ public class HelpDeskWicketApplication extends WebApplication {
                     new UrlResourceReference(Url.parse("css/themes/" + theme + ".css")).setContextRelative(true)));
         }
 
+        mountPage("/home", HomePage.class);
+        mountPage("/login", LoginPage.class);
+        // the servlet container shows these for a 403, 404 or 500 (WicketConfig.errorPages)
+        mountPage(ERROR_PAGES + "403", SwAccessDeniedPage.class);
+        mountPage(ERROR_PAGES + "404", SwNotFoundPage.class);
+        mountPage(ERROR_PAGES + "500", SwInternalErrorPage.class);
         mountPage("/admin/analytics", AnalyticsPage.class);
         mountPage("/admin/categories", CategoriesPage.class);
         mountPage("/admin/categories/new", CategoryFormPage.class);

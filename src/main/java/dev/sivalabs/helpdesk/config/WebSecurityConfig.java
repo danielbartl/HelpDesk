@@ -27,7 +27,10 @@ class WebSecurityConfig {
         "/actuator/health/**",
         "/actuator/info/**",
         "/error",
-        "/login"
+        "/errors/**",
+        "/login",
+        // Wicket's packaged CSS, scripts and icons, which the landing, sign-in and error pages need too
+        "/wicket/resource/**"
     };
 
     /**

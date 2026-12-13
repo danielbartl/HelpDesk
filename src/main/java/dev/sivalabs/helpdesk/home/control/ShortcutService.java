@@ -1,54 +1,26 @@
-package dev.sivalabs.helpdesk.home;
+package dev.sivalabs.helpdesk.home.control;
 
+import dev.sivalabs.helpdesk.home.entity.Shortcut;
 import dev.sivalabs.helpdesk.users.AccessPolicy;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
 
-@Controller
-class HomeController {
+/**
+ * The most common actions of the user's role, most frequent first: residents report and follow their issues, staff
+ * work through their queue, administrators triage and oversee. Each shortcut is offered only when the
+ * {@link AccessPolicy} allows what it links to.
+ */
+@Service
+public class ShortcutService {
     private final AccessPolicy accessPolicy;
 
-    HomeController(AccessPolicy accessPolicy) {
+    ShortcutService(AccessPolicy accessPolicy) {
         this.accessPolicy = accessPolicy;
     }
 
-    @GetMapping("/")
-    String index(Authentication authentication) {
-        if (authentication != null
-                && authentication.isAuthenticated()
-                && !(authentication instanceof AnonymousAuthenticationToken)) {
-            return "redirect:/home";
-        }
-        return "index";
-    }
-
-    @GetMapping("/login")
-    String loginForm(Authentication authentication) {
-        if (authentication != null
-                && authentication.isAuthenticated()
-                && !(authentication instanceof AnonymousAuthenticationToken)) {
-            return "redirect:/home";
-        }
-        return "login";
-    }
-
-    @GetMapping("/home")
-    String home(Authentication authentication, Model model) {
-        model.addAttribute("shortcuts", shortcutsFor(authentication.getPrincipal()));
-        return "home";
-    }
-
-    /**
-     * The most common actions of the user's role, most frequent first: residents report and follow their issues,
-     * staff work through their queue, administrators triage and oversee. Each shortcut is shown only when the
-     * {@link AccessPolicy} allows what it links to.
-     */
-    List<Shortcut> shortcutsFor(Object principal) {
+    public List<Shortcut> shortcutsFor(@Nullable Object principal) {
         var shortcuts = new ArrayList<Shortcut>();
         if (accessPolicy.canViewOwnTickets(principal)) {
             shortcuts.add(new Shortcut(

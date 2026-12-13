@@ -3,8 +3,9 @@
 Features, improvements and bugs found while porting the HelpDesk UI, for the libraries they belong to. Each entry
 says what happened in HelpDesk and what would fix it. Kept up to date slice by slice.
 
-**Status:** `categories` (spike), `residents`, `staff`, `tickets`, `analytics` and `assistant` ported. Next: home,
-login, error pages; then remove the Thymeleaf UI, Shadleaf and htmx.
+**Status:** every page is a Wicket page: `categories` (spike), `residents`, `staff`, `tickets`, `analytics`,
+`assistant`, and `home` and `shell` (landing, home, sign-in and error pages). Next: remove the Thymeleaf UI,
+Shadleaf and htmx.
 
 Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.3.0, wicket-testkit 0.4.0,
 fullstack4j skill (starters 0.7.0 not used), JDK 25.
@@ -71,6 +72,18 @@ paths from Spring CSRF and adds Wicket's `ResourceIsolationRequestCycleListener`
 which Wicket 11 does not install by default. The Shadwick user menu signs out through Spring Security's
 `POST /logout` with the token (`setSignOutUrl`, `setSignOutFields`).
 **Suggestion:** a starter setting or recipe for this pairing (CSRF exemption + resource isolation listener + sign-out).
+
+### F5a — Public pages and error pages with Spring Security (improvement, home and shell)
+Once the landing, sign-in and error pages were Wicket pages, three more settings were needed. Visitors who aren't
+signed in must be able to load Wicket's packaged CSS, scripts and icons, so `/wicket/resource/**` is public (page
+instance URLs under `/wicket/page` stay behind sign-in). The sign-in page keeps Spring's CSRF check: its form posts to
+Spring Security's `/login` with the token (`SwLoginForm.setSignInFields`), so `/login` is left out of the CSRF
+exemption. And the error pages are Wicket pages that the container reaches with an error dispatch: the Wicket filter
+also takes `DispatcherType.ERROR`, an `ErrorPageRegistrar` maps 403, 404 and 500 to them, and `/errors/**` is public,
+because Spring Security also authorizes error dispatches. Spring Security's own refusals (`/admin/**` for a
+non-administrator) then show the same 403 page as a page's own refusal.
+**Suggestion:** the same recipe as F5, with these three; a test that signs in over real HTTP
+(`SignInAndErrorPagesTests`) is the only way to see the error dispatch, since MockMvc performs none.
 
 ### F6 — Migrating page by page beside Spring MVC (docs)
 What made the strangler approach work: `WicketFilter` mapped only to the ported paths (plus `/wicket/*`), with
@@ -227,6 +240,23 @@ JavaScript, the old page answered before redirecting; now the pending turn's no-
 **Suggestion (fullstack4j):** a recipe for background work in `layout.md` and `testing.md`: where the executor
 goes, passing the security context on, and how a test waits for the result.
 
+### S13 — Error pages, and texts an application can't override (bug, shell)
+`SwAccessDeniedPage`, `SwNotFoundPage` and `SwInternalErrorPage` replaced HelpDesk's three Thymeleaf error pages,
+mounted at `/errors/403`, `/404` and `/500` with the container's error mapping, as the error pages guide shows. They
+look a little different: they have no site header, which the guide explains (they still render when the layout is
+what fails). The guide says to override the `SwErrorPage.*` texts "in your application's properties", but that has
+no effect: Wicket's `ComponentStringResourceLoader`, which reads the component's own `.properties` (Shadwick's), comes
+before the application's `ClassStringResourceLoader`, so Shadwick's texts always win. The same holds for
+`SwLoginForm.failed`. HelpDesk adds a `ClassStringResourceLoader` for a class of its own (`ShadwickTexts`) at the
+front of the string resource loaders, and words the texts there.
+**Suggestion:** a working way to override the texts (`ShadwickSettings.setTexts(Class)` adding such a loader, or
+reading application resources first), and a test that an override in the application's properties takes effect.
+
+### S14 — The sign-in form with Spring Security (worked well, shell)
+`SwLoginForm.setSignInUrl("/login")` with `setSignInFields` (the CSRF token) and `setFailed(?error)` replaced the
+Thymeleaf form with no gaps, Spring Security still checking the credentials. `SwSiteHeader` and `SwModeToggle`
+made the public layout, the light and dark mode included, which the Thymeleaf pages had through Shadleaf.
+
 ## wicket-testkit
 
 ### T1 — Form submits refused by Wicket's resource isolation (feature)
@@ -288,7 +318,6 @@ setting authoritative.
 - The Wicket paths in `HelpDeskWicketApplication.PATHS` grow with each ported slice (the Spring CSRF exemption is
   derived from them by `WicketConfig.wicketRequests()`); at the end they become `/*`.
 - `FieldErrors` and `CommandFields` (shell) exist because of S5.
-- `shell` has no requirements yet: write REQ-008 ("Application shell") as its spec once the Thymeleaf layout is gone.
 - `NavigationTarget` exists only because of S1.
 - `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts
   BCE `entity` packages.
