@@ -75,4 +75,25 @@ class LayoutRenderingTests extends BaseIT {
 
         assertThat(response.getContentAsString()).contains("Go to Homepage");
     }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldShowAdminNavigation() {
+        assertThat(mvc.get().uri("/home"))
+                .bodyText()
+                .contains("/admin/residents")
+                .contains("/admin/staff");
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void shouldHideAdminNavigationForNonAdmin() {
+        assertThat(mvc.get().uri("/home")).bodyText().doesNotContain("/admin/residents");
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldReturn404ForUnknownAdminPage() {
+        assertThat(mvc.get().uri("/admin/aliens")).hasStatus(404);
+    }
 }

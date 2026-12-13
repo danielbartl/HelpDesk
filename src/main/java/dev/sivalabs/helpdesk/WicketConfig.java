@@ -1,5 +1,6 @@
 package dev.sivalabs.helpdesk;
 
+import java.util.Arrays;
 import org.apache.wicket.RuntimeConfigurationType;
 import org.apache.wicket.protocol.http.WicketFilter;
 import org.jspecify.annotations.Nullable;
@@ -9,6 +10,9 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * Runs Wicket as a servlet filter beside Spring MVC, after Spring Security. Only the paths of pages already ported to
@@ -33,5 +37,17 @@ class WicketConfig {
         registration.addInitParameter(WicketFilter.FILTER_MAPPING_PARAM, "/*");
         registration.setOrder(Ordered.LOWEST_PRECEDENCE);
         return registration;
+    }
+
+    /**
+     * The requests Wicket serves, for Spring Security: they carry no Spring CSRF token, since Wicket's own Fetch
+     * Metadata check guards them (see {@code WebSecurityConfig}).
+     */
+    @Bean
+    RequestMatcher wicketRequests() {
+        return new OrRequestMatcher(Arrays.stream(HelpDeskWicketApplication.PATHS)
+                .map(path -> PathPatternRequestMatcher.pathPattern(path.endsWith("/*") ? path + "*" : path))
+                .map(RequestMatcher.class::cast)
+                .toList());
     }
 }

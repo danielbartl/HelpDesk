@@ -4,6 +4,8 @@ import dev.jbaby.shadwick.Shadwick;
 import dev.jbaby.shadwick.Theme;
 import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryFormPage;
+import dev.sivalabs.helpdesk.residents.boundary.AddResidentPage;
+import dev.sivalabs.helpdesk.residents.boundary.ResidentsPage;
 import org.apache.wicket.Page;
 import org.apache.wicket.RuntimeConfigurationType;
 import org.apache.wicket.csp.CSPDirective;
@@ -22,7 +24,9 @@ import org.springframework.context.ApplicationContext;
 public class HelpDeskWicketApplication extends WebApplication {
 
     /** The paths Wicket serves; {@link WicketConfig} maps the filter to them. */
-    static final String[] PATHS = {"/admin/categories", "/admin/categories/*", "/wicket/*"};
+    static final String[] PATHS = {
+        "/admin/categories", "/admin/categories/*", "/admin/residents", "/admin/residents/*", "/wicket/*"
+    };
 
     private final ApplicationContext applicationContext;
     private final @Nullable String theme;
@@ -70,5 +74,7 @@ public class HelpDeskWicketApplication extends WebApplication {
         mountPage("/admin/categories", CategoriesPage.class);
         mountPage("/admin/categories/new", CategoryFormPage.class);
         mountPage("/admin/categories/${id}/edit", CategoryFormPage.class);
+        mountPage("/admin/residents", ResidentsPage.class);
+        mountPage("/admin/residents/new", AddResidentPage.class);
     }
 }

@@ -1,5 +1,6 @@
 package dev.sivalabs.helpdesk.config;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -10,6 +11,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -49,7 +51,8 @@ class WebSecurityConfig {
      */
     @Bean
     @Order(2)
-    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, @Qualifier("wicketRequests") RequestMatcher wicketRequests) {
         http.authorizeHttpRequests(r -> r.requestMatchers(PUBLIC_RESOURCES)
                 .permitAll()
                 .requestMatchers("/admin/**", "/analytics/**")
@@ -58,7 +61,7 @@ class WebSecurityConfig {
                 .authenticated());
 
         // Wicket pages carry no Spring CSRF token: Wicket's own Fetch Metadata check rejects cross-site requests
-        http.csrf(csrf -> csrf.ignoringRequestMatchers("/admin/categories", "/admin/categories/**", "/wicket/**"));
+        http.csrf(csrf -> csrf.ignoringRequestMatchers(wicketRequests));
 
         http.formLogin(formLogin ->
                 formLogin.loginPage("/login").defaultSuccessUrl("/home").permitAll());

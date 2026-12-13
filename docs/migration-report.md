@@ -3,7 +3,7 @@
 Features, improvements and bugs found while porting the HelpDesk UI, for the libraries they belong to. Each entry
 says what happened in HelpDesk and what would fix it. Kept up to date slice by slice.
 
-**Status:** `categories` ported (spike). Next: residents → staff → tickets → analytics → assistant → home, login,
+**Status:** `categories` (spike) and `residents` ported. Next: staff → tickets → analytics → assistant → home, login,
 error pages; then remove the Thymeleaf UI, Shadleaf and htmx.
 
 Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.3.0, wicket-testkit 0.4.0,
@@ -92,9 +92,23 @@ for fonts but could show these two lines.
 `https://shadwick.dev/` and `/llms.txt` timed out (no data for 30 s, twice) on 2026-12-13; the GitHub repo and its
 `docs/` folder worked.
 
+### S5 — Field components bring rules the use case already has (improvement, residents)
+The residents slice keeps its rules once, as Bean Validation on `CreateResidentCmd`, and the page shows the
+service's `ConstraintViolationException` next to the fields (`shell/boundary/FieldErrors.java`). Two Shadwick
+fields add their own Wicket validation: `SwEmailField` (Wicket's `EmailTextField` adds `EmailAddressValidator`) and
+`SwPasswordField` (`PasswordTextField` is required by default). A Wicket validation error stops the submit before
+`onSubmit`, so with an invalid email the page showed only that error, and the short password and invalid mobile
+were reported one submit later; Spring MVC showed all of them at once. HelpDesk removes both rules from the inputs
+(`AddResidentPage.email()` / `password()`).
+**Suggestion:** a documented way to keep a field's input type without its built-in rule (e.g.
+`SwEmailField.withoutValidator()` or a constructor flag), and a small helper like `FieldErrors`: put a
+`ConstraintViolationException` on the fields whose ids match the property names, or Bean Validation support via
+`wicket-bean-validation` in a recipe.
+
 Worked well and needs nothing: field labels feed Wicket's `${label}` messages ("Name is required"),
 `SwFeedbackPanel` shows session messages after a redirect, `SwFormErrors`, `SwEmptyState`, `SwBadge`, the sign-out
-with Spring Security.
+with Spring Security. For residents also `SwTelField`, `SwTextArea` with a description, `setPlaceholder`, and
+`addToInput` for `autocomplete`.
 
 ## wicket-testkit
 
@@ -130,8 +144,10 @@ HelpDesk sets the header in lower case.
 
 ## HelpDesk: temporary state to clean up
 
-- The Wicket paths in `HelpDeskWicketApplication.PATHS` and the Spring CSRF exemptions in `WebSecurityConfig` grow
-  with each ported slice; at the end both become `/*`.
+- The Wicket paths in `HelpDeskWicketApplication.PATHS` grow with each ported slice (the Spring CSRF exemption is
+  derived from them by `WicketConfig.wicketRequests()`); at the end they become `/*`.
+- `FieldErrors` (shell) and the removed field rules in `AddResidentPage` exist because of S5; the staff forms will
+  need the same.
 - `shell` has no requirements yet: write REQ-008 ("Application shell") as its spec once the Thymeleaf layout is gone.
 - `NavigationTarget` exists only because of S1.
 - `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts

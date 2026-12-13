@@ -1,4 +1,4 @@
-package dev.sivalabs.helpdesk.residents;
+package dev.sivalabs.helpdesk.residents.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,7 +9,7 @@ import jakarta.persistence.Version;
 /** Resident-only details; shares its primary key with the user. */
 @Entity
 @Table(name = "resident_profiles")
-class ResidentProfileEntity {
+public class ResidentProfileEntity {
 
     @Id
     @Column(name = "user_id")
@@ -29,7 +29,7 @@ class ResidentProfileEntity {
 
     protected ResidentProfileEntity() {}
 
-    ResidentProfileEntity(Long userId, String flatNumber, String mobile, String permanentAddress) {
+    public ResidentProfileEntity(Long userId, String flatNumber, String mobile, String permanentAddress) {
         this.userId = userId;
         this.flatNumber = flatNumber;
         this.mobile = mobile;
