@@ -43,8 +43,6 @@ import org.jspecify.annotations.Nullable;
  * conversation lives in the HTTP session, so the page reads it on every request instead of keeping it.
  */
 public class AssistantPage extends HelpDeskPage {
-    static final int MAX_QUESTION_LENGTH = 2000;
-
     @SpringBean
     private AssistantService assistantService;
 
@@ -201,9 +199,10 @@ public class AssistantPage extends HelpDeskPage {
         var question = new SwMessageInput("question", text -> assistantService.ask(conversation(), text, principal()))
                 .setLabel("Your question")
                 .setPlaceholder("Ask about rules, amenities, maintenance...")
-                .setMaxLength(MAX_QUESTION_LENGTH)
+                .setMaxLength(AssistantService.MAX_QUESTION_LENGTH)
                 .setUpdates(updates);
-        // the box itself drops a blank message silently; required, it says "Type a question" (AssistantPage.properties)
+        // the use case's rules again, checked here so that a refused question stays in the box (Shadwick S10); the
+        // box itself would drop a blank message silently, required it says "Type a question" (AssistantPage.properties)
         question.getBox().getInput().setRequired(true);
         return question;
     }

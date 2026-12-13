@@ -8,9 +8,12 @@ import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
 import dev.sivalabs.helpdesk.knowledgebase.KnowledgeBaseAPI;
 import dev.sivalabs.helpdesk.knowledgebase.KnowledgeSnippet;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
+import dev.sivalabs.helpdesk.tickets.boundary.InactiveCategoryException;
 import dev.sivalabs.helpdesk.tickets.boundary.TicketAPI;
 import dev.sivalabs.helpdesk.users.AccessPolicy;
 import dev.sivalabs.helpdesk.users.SecurityUser;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -26,14 +29,19 @@ import org.springframework.core.task.TaskExecutor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.concurrent.DelegatingSecurityContextRunnable;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 /**
  * Answers questions from the community knowledge base: finds the sections closest to the question and asks the chat
  * model to answer from them only, with the recent conversation for follow-up questions. Can raise tickets too.
  */
 @Service
+@Validated
 public class AssistantService {
     private static final Logger LOG = LoggerFactory.getLogger(AssistantService.class);
+
+    /** The longest question the assistant takes (R1.5). */
+    public static final int MAX_QUESTION_LENGTH = 2000;
 
     static final int CONTEXT_SECTIONS = 4;
     static final int HISTORY_TURNS = 10;
@@ -98,9 +106,17 @@ public class AssistantService {
 
     /**
      * Adds the question to the conversation and answers it in the background, as the signed-in user: the answer, or
-     * an apology when the model fails, joins the conversation when it is ready.
+     * an apology when the model fails, joins the conversation when it is ready. A blank or overlong question is
+     * rejected with a {@link jakarta.validation.ConstraintViolationException} and never reaches the model.
      */
-    public void ask(Conversation conversation, String question, Object principal) {
+    public void ask(
+            Conversation conversation,
+            @NotBlank(message = "Type a question")
+                    @Size(
+                            max = MAX_QUESTION_LENGTH,
+                            message = "Questions must be at most " + MAX_QUESTION_LENGTH + " characters")
+                    String question,
+            Object principal) {
         var pending = conversation.ask(question);
         executor.execute(
                 new DelegatingSecurityContextRunnable(() -> conversation.answer(pending, answer(pending, principal))));
@@ -159,8 +175,8 @@ public class AssistantService {
             conversation.markCreated(draftId, id);
             conversation.add(ChatTurn.info("Ticket #" + id + " \"" + draft.title()
                     + "\" has been created. Open it from the draft above to follow its progress."));
-        } catch (IllegalArgumentException e) {
-            LOG.warn("Ticket from an assistant draft not created: {}", e.getMessage(), e);
+        } catch (InactiveCategoryException e) {
+            LOG.warn("Ticket from an assistant draft not created: {}", e.getMessage());
             conversation.add(ChatTurn.failure("The ticket was not created: its category is no longer active."
                     + " Describe the problem again and I will prepare a new draft."));
         }

@@ -15,7 +15,9 @@ import dev.sivalabs.helpdesk.users.Role;
 import dev.sivalabs.helpdesk.users.SecurityUser;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.apache.wicket.markup.html.link.AbstractLink;
 import org.apache.wicket.util.tester.WicketTester;
+import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -198,6 +200,40 @@ class AssistantPageTests extends BaseIT {
     }
 
     @Test
+    @DisplayName("R2.5 — without JavaScript, offers a link in place of the answer being written")
+    void givenTheModelIsStillAnswering_whenPriyaSendsAQuestion_thenALinkForBrowsersWithoutJavaScriptIsOffered() {
+        // given
+        holdTheModelsAnswer();
+        signInAs(PRIYA);
+        tester.startPage(AssistantPage.class);
+
+        // when
+        send("When is the gym open?");
+
+        // then
+        tester.assertContains("<noscript><a[^>]*>\\s*<span[^>]*>Load content</span>");
+    }
+
+    @Test
+    @DisplayName("R2.5 — without JavaScript, the link shows the answer once it is there")
+    void givenPriyasQuestionWasAnswered_whenSheFollowsTheLink_thenSheSeesTheAnswer() {
+        // given
+        holdTheModelsAnswer();
+        signInAs(PRIYA);
+        tester.startPage(AssistantPage.class);
+        send("When is the gym open?");
+        modelMayAnswer.countDown();
+        await().until(() -> !conversation().isAnswering());
+
+        // when
+        tester.clickLink(linkForBrowsersWithoutJavaScript(), false);
+
+        // then
+        tester.assertContains("Test answer to: When is the gym open?");
+        tester.assertContainsNot("Writing a reply");
+    }
+
+    @Test
     @DisplayName("R2.3 — forgets the conversation when the user starts a new one")
     void givenPriyaHasAConversation_whenSheStartsANewOne_thenTheAssistantAsksHowItCanHelp() {
         // given
@@ -303,6 +339,17 @@ class AssistantPageTests extends BaseIT {
 
     void send(String question) {
         page.form("form").set(byLabel("Your question"), question).submit("send");
+    }
+
+    /** The path of the link a browser without JavaScript shows in place of the answer being written. */
+    String linkForBrowsersWithoutJavaScript() {
+        AbstractLink link = tester.getLastRenderedPage()
+                .visitChildren(AbstractLink.class, (AbstractLink candidate, IVisit<AbstractLink> visit) -> {
+                    if (candidate.getId().equals("load")) {
+                        visit.stop(candidate);
+                    }
+                });
+        return link.getPageRelativePath();
     }
 
     /** Waits for the model's answer, then lets the page check for it as the browser does. */

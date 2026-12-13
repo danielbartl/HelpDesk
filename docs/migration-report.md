@@ -217,8 +217,9 @@ most 2000 characters". `SwMessageInput` drops a blank message without a word, so
 `onSend` refused a message, by putting an error on the box, the box would still be emptied: `sendMessage` clears the
 text whatever `onSend` did, so the user would lose what they typed. HelpDesk makes the box required
 (`getBox().getInput().setRequired(true)`), uses `setMaxLength(2000)` and words both rules in
-`AssistantPage.properties` (`Required`, `StringValidator.maximum`). The rules stay in the page, where the old
-controller's form had them; rules a use case already checks would have to be repeated there.
+`AssistantPage.properties` (`Required`, `StringValidator.maximum`). The use case checks the same rules
+(`AssistantService.ask`, Bean Validation), so R1.5 holds for any caller; the page repeats them only so that a
+refused question stays in the box.
 **Suggestion:** `setRequired(boolean)` with its own message resource, and keep the text when `onSend` left an error
 on the box (or offer a `reject(String)` for it), so a use case can refuse a message.
 
@@ -237,7 +238,8 @@ application's part was small: the use case runs the model on Spring's `applicati
 `DelegatingSecurityContextRunnable` so that the model's tools run as the signed-in user, and the questions waiting
 for an answer are transient in the session-held conversation, so a stored and restored session doesn't wait forever.
 Tests wait with Awaitility and then run `tester.executeAllTimerBehaviors(page)`. One difference: without
-JavaScript, the old page answered before redirecting; now the pending turn's no-script link checks again.
+JavaScript, the old page answered before redirecting; now the pending turn's no-script link ("Load content") checks
+again. The spec states this as R2.5.
 **Suggestion (fullstack4j):** a recipe for background work in `layout.md` and `testing.md`: where the executor
 goes, passing the security context on, and how a test waits for the result.
 

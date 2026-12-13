@@ -32,6 +32,8 @@
 ///   out or start a new conversation.
 /// - R2.3 — When the user starts a new conversation, the slice shall forget the current one.
 /// - R2.4 — The slice shall open the assistant to every signed-in user, and send anyone else to sign in.
+/// - R2.5 — Where the browser runs no JavaScript, the slice shall offer a link in place of the answer being written,
+///   which shows the conversation again, with the answer once it is there.
 ///
 /// ### R3: Tickets through the conversation
 /// - R3.1 — While the signed-in user is an ADMIN or a USER, the slice shall give the model tools to list the active

@@ -14,6 +14,7 @@ import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
 import dev.sivalabs.helpdesk.users.Role;
 import dev.sivalabs.helpdesk.users.SecurityUser;
+import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -191,6 +192,28 @@ class AssistantTests extends BaseIT {
         // then
         assertThat(answer.text()).contains("the AI service is not available");
         assertThat(answer.error()).isTrue();
+    }
+
+    @ParameterizedTest
+    @MethodSource("badQuestions")
+    @DisplayName("R1.5 — rejects a blank or overlong question and does not ask the model")
+    void givenABadQuestion_whenPriyaAsksIt_thenItIsRejectedAndTheModelIsNotAsked(String question, String reason) {
+        // given
+        signInAs(PRIYA);
+
+        // when / then
+        assertThatThrownBy(() -> assistant.ask(conversation, question, PRIYA))
+                .isInstanceOf(ConstraintViolationException.class)
+                .hasMessageContaining(reason);
+        assertThat(conversation.turns()).isEmpty();
+        assertThat(chatModel.lastPrompt()).isNull();
+    }
+
+    static Stream<Arguments> badQuestions() {
+        return Stream.of(
+                Arguments.of("", "Type a question"),
+                Arguments.of("   ", "Type a question"),
+                Arguments.of("x".repeat(2001), "Questions must be at most 2000 characters"));
     }
 
     // R2: The conversation
