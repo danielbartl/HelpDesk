@@ -1,0 +1,37 @@
+package dev.sivalabs.helpdesk.tickets.boundary;
+
+import dev.sivalabs.helpdesk.tickets.entity.TicketAssignedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketCommentAddedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketCreatedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketStatusChangedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketUpdatedEvent;
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * The tickets module's RabbitMQ contract: every {@link TicketEvent} goes to the {@value #EXCHANGE} topic exchange
+ * with a routing key {@code ticket.<what happened>}; bind {@code ticket.#} to receive them all.
+ */
+@Configuration
+public class TicketMessagingConfig {
+    public static final String EXCHANGE = "helpdesk.tickets";
+    public static final String ALL_EVENTS = "ticket.#";
+
+    @Bean
+    TopicExchange ticketsExchange() {
+        return new TopicExchange(EXCHANGE, true, false);
+    }
+
+    /** The routing key of an event: {@code ticket.created}, {@code ticket.assigned} and so on. */
+    public static String routingKey(TicketEvent event) {
+        return switch (event) {
+            case TicketCreatedEvent e -> "ticket.created";
+            case TicketAssignedEvent e -> "ticket.assigned";
+            case TicketStatusChangedEvent e -> "ticket.status-changed";
+            case TicketUpdatedEvent e -> "ticket.updated";
+            case TicketCommentAddedEvent e -> "ticket.comment-added";
+        };
+    }
+}

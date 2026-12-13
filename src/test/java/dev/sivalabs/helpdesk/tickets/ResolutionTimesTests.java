@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import dev.sivalabs.helpdesk.BaseIT;
+import dev.sivalabs.helpdesk.tickets.boundary.ResolutionTimes;
+import dev.sivalabs.helpdesk.tickets.boundary.TicketAnalyticsAPI;
+import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
 import dev.sivalabs.helpdesk.users.Role;
 import dev.sivalabs.helpdesk.users.SecurityUser;
 import java.time.Duration;

@@ -1,12 +1,12 @@
 package dev.sivalabs.helpdesk.notifications;
 
 import dev.sivalabs.helpdesk.shared.email.EmailAPI;
-import dev.sivalabs.helpdesk.tickets.TicketAssignedEvent;
-import dev.sivalabs.helpdesk.tickets.TicketCommentAddedEvent;
-import dev.sivalabs.helpdesk.tickets.TicketCreatedEvent;
-import dev.sivalabs.helpdesk.tickets.TicketEvent;
-import dev.sivalabs.helpdesk.tickets.TicketStatusChangedEvent;
-import dev.sivalabs.helpdesk.tickets.TicketUpdatedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketAssignedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketCommentAddedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketCreatedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketStatusChangedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketUpdatedEvent;
 import dev.sivalabs.helpdesk.users.UserAPI;
 import dev.sivalabs.helpdesk.users.UserContact;
 import java.util.Arrays;

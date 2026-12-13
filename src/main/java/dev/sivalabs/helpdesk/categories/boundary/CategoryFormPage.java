@@ -4,7 +4,6 @@ import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
 import dev.sivalabs.helpdesk.categories.control.CategoryNameAlreadyExistsException;
 import dev.sivalabs.helpdesk.categories.control.CategoryService;
-import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
@@ -18,17 +17,13 @@ import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.model.CompoundPropertyModel;
 import org.apache.wicket.model.IModel;
-import org.apache.wicket.request.http.flow.AbortWithHttpErrorCodeException;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.spring.injection.annot.SpringBean;
-import org.apache.wicket.util.string.StringValueConversionException;
 import org.apache.wicket.validation.validator.StringValidator;
 import org.jspecify.annotations.Nullable;
 
 /** `add-category` without an {@code id} parameter, `update-category` with one; for ADMIN. */
 public class CategoryFormPage extends HelpDeskPage {
-    private static final int NOT_FOUND = 404;
-
     @SpringBean
     private CategoryService categoryService;
 
@@ -56,7 +51,7 @@ public class CategoryFormPage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        details = new CompoundPropertyModel<>(isNew() ? new CategoryDetails() : load(categoryId()));
+        details = new CompoundPropertyModel<>(isNew() ? new CategoryDetails() : load(idParameter()));
         add(card(form(name(), description(), cancel(), save())));
     }
 
@@ -100,7 +95,7 @@ public class CategoryFormPage extends HelpDeskPage {
                 categoryService.createCategory(category.name, category.description);
                 getSession().success("Category created successfully");
             } else {
-                categoryService.updateCategory(categoryId(), category.name, category.description);
+                categoryService.updateCategory(idParameter(), category.name, category.description);
                 getSession().success("Category updated successfully");
             }
             setResponsePage(CategoriesPage.class);
@@ -113,22 +108,9 @@ public class CategoryFormPage extends HelpDeskPage {
         return getPageParameters().get("id").isEmpty();
     }
 
-    /** The id of the category to edit; an id that isn't a number is not found. */
-    private long categoryId() {
-        try {
-            return getPageParameters().get("id").toLong();
-        } catch (StringValueConversionException e) {
-            throw new AbortWithHttpErrorCodeException(NOT_FOUND);
-        }
-    }
-
     private CategoryDetails load(long id) {
-        try {
-            var category = categoryService.getCategory(id);
-            return new CategoryDetails(category.name(), category.description());
-        } catch (ResourceNotFoundException e) {
-            throw new AbortWithHttpErrorCodeException(NOT_FOUND);
-        }
+        var category = categoryService.getCategory(id);
+        return new CategoryDetails(category.name(), category.description());
     }
 
     /** What the form edits. */

@@ -1,0 +1,14 @@
+<wicket:panel xmlns:wicket="http://wicket.apache.org">
+<section wicket:id="card">
+    <header class="sw-card-header">
+        <h2 wicket:id="heading" class="sw-card-title">Assign ticket</h2>
+        <p class="sw-card-description">Any active staff member can be chosen, even outside the ticket's category.</p>
+    </header>
+    <div class="sw-card-content">
+        <form wicket:id="assignForm" class="assign-form">
+            <div wicket:id="staffId"></div>
+            <button wicket:id="assign" type="submit"><span wicket:id="assignLabel"></span></button>
+        </form>
+    </div>
+</section>
+</wicket:panel>

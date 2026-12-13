@@ -3,7 +3,7 @@ package dev.sivalabs.helpdesk.assistant;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
 import dev.sivalabs.helpdesk.knowledgebase.KnowledgeBaseAPI;
 import dev.sivalabs.helpdesk.knowledgebase.KnowledgeSnippet;
-import dev.sivalabs.helpdesk.tickets.TicketAPI;
+import dev.sivalabs.helpdesk.tickets.boundary.TicketAPI;
 import dev.sivalabs.helpdesk.users.AccessPolicy;
 import dev.sivalabs.helpdesk.users.SecurityUser;
 import java.util.ArrayList;

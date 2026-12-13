@@ -1,0 +1,39 @@
+<wicket:panel xmlns:wicket="http://wicket.apache.org">
+<section wicket:id="card">
+    <header class="sw-card-header" data-border>
+        <h2 wicket:id="ticketTitle" class="sw-card-title">Kitchen sink leaking</h2>
+        <p class="sw-card-description"><span wicket:id="number">#100</span> · <span wicket:id="category">Plumbing</span></p>
+        <div class="sw-card-action ticket-badges">
+            <span wicket:id="status"></span>
+            <span wicket:id="priority"></span>
+            <a wicket:id="edit"><i wicket:id="icon"></i>Edit</a>
+        </div>
+    </header>
+    <div class="sw-card-content stack">
+        <section aria-labelledby="description-heading">
+            <h3 id="description-heading" class="section-heading">Description</h3>
+            <p wicket:id="description" class="ticket-description">Water is leaking under the kitchen sink.</p>
+        </section>
+        <section wicket:id="images" aria-labelledby="images-heading">
+            <h3 wicket:id="imagesHeading" id="images-heading" class="section-heading">Images (2)</h3>
+            <div wicket:id="gallery"><wicket:container wicket:id="image"><div wicket:id="attachment"></div></wicket:container></div>
+        </section>
+        <dl wicket:id="meta" class="ticket-meta">
+            <div><dt>Status</dt><dd wicket:id="metaStatus">Open</dd></div>
+            <div><dt>Priority</dt><dd wicket:id="metaPriority">High</dd></div>
+            <div><dt>Category</dt><dd wicket:id="metaCategory">Plumbing</dd></div>
+            <div><dt>Raised by</dt><dd wicket:id="raisedBy">Priya Nair</dd></div>
+            <div><dt>Assigned to</dt><dd wicket:id="assignedTo">Ravi Kumar</dd></div>
+            <div><dt>Created</dt><dd wicket:id="createdAt">26 Nov 2026, 10:00</dd></div>
+            <div><dt>Last updated</dt><dd wicket:id="updatedAt">26 Nov 2026, 10:00</dd></div>
+            <div wicket:id="resolved"><dt>Resolved</dt><dd wicket:id="resolvedAt">26 Nov 2026, 12:00</dd></div>
+            <div wicket:id="closed"><dt>Closed</dt><dd wicket:id="closedAt">27 Nov 2026, 09:00</dd></div>
+        </dl>
+    </div>
+    <footer wicket:id="moves" class="sw-card-footer status-actions" data-border>
+        <wicket:container wicket:id="move">
+            <form wicket:id="moveForm"><button wicket:id="moveButton" type="submit"><span wicket:id="moveLabel"></span></button></form>
+        </wicket:container>
+    </footer>
+</section>
+</wicket:panel>

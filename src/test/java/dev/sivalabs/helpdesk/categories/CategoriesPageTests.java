@@ -134,6 +134,7 @@ class CategoriesPageTests extends BaseIT {
     void givenNoCategoryWithAnId_whenTheAdminOpensItsEditPage_thenThePageIsNotFound() {
         // given
         var unknownId = 9999L;
+        tester.setExposeExceptions(false); // answer as the application does, through its exception mapper
 
         // when
         tester.startPage(CategoryFormPage.class, new PageParameters().set("id", unknownId));

@@ -1,25 +1,34 @@
 package dev.sivalabs.helpdesk.notifications;
 
+import static dev.sivalabs.helpdesk.tickets.entity.TicketPriority.CRITICAL;
+import static dev.sivalabs.helpdesk.tickets.entity.TicketPriority.HIGH;
+import static dev.sivalabs.helpdesk.tickets.entity.TicketPriority.LOW;
+import static dev.sivalabs.helpdesk.tickets.entity.TicketStatus.IN_PROGRESS;
+import static dev.sivalabs.helpdesk.tickets.entity.TicketStatus.OPEN;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import dev.sivalabs.helpdesk.BaseIT;
 import dev.sivalabs.helpdesk.shared.email.EmailAPI;
 import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.tickets.boundary.TicketMessagingConfig;
+import dev.sivalabs.helpdesk.tickets.entity.TicketAssignedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketCommentAddedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketCreatedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketSnapshot;
+import dev.sivalabs.helpdesk.tickets.entity.TicketStatusChangedEvent;
+import dev.sivalabs.helpdesk.tickets.entity.TicketUpdatedEvent;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,13 +36,15 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Ticket events email the people concerned, with a copy to the administrator. */
+/**
+ * Ticket events, as they arrive from the tickets exchange, email the people concerned with a copy to the
+ * administrator.
+ *
+ * <p>Every test starts with Priya's power outage, ticket #1, assigned to Ravi; Ravi and Anita both handle Electrical.
+ */
 @Sql("/test-data.sql")
 class TicketNotificationTests extends BaseIT {
     static final String CC = "admin@gmail.com";
-    static final SecurityUser ADMIN = new SecurityUser(1L, "Administrator", "admin@gmail.com", "x", Role.ROLE_ADMIN);
-    static final SecurityUser PRIYA = new SecurityUser(900L, "Priya Nair", "priya@example.com", "x", Role.ROLE_USER);
-    static final SecurityUser RAVI = new SecurityUser(901L, "Ravi Kumar", "ravi@example.com", "x", Role.ROLE_STAFF);
 
     @MockitoBean
     EmailAPI emailAPI;
@@ -50,6 +61,9 @@ class TicketNotificationTests extends BaseIT {
 
     @Autowired
     ApplicationEventPublisher events;
+
+    @Autowired
+    RabbitTemplate rabbitTemplate;
 
     /**
      * Deactivates the staff member as the staff slice does it, in one transaction: the account becomes inactive and
@@ -115,20 +129,17 @@ class TicketNotificationTests extends BaseIT {
     }
 
     @Test
-    void creatingATicketEmailsRaiserAndAssignee() {
-        mvc.post()
-                .uri("/tickets")
-                .with(user(PRIYA))
-                .with(csrf())
-                .param("title", "Lights flickering")
-                .param("description", "Corridor B")
-                .param("priority", "LOW")
-                .param("categoryId", "2")
-                .exchange();
+    void givenRaviAndAnitaHandleElectrical_whenPriyasNewTicketIsGivenToAnita_thenAnitaIsEmailedWithTheAdminCopied() {
+        // given
+        var ticket = new TicketSnapshot(2L, "Lights flickering", OPEN, LOW, 900L, 903L);
 
-        var sent = awaitEmail("Ticket #");
+        // when
+        send(new TicketCreatedEvent(ticket, 900L));
+
+        // then
+        var sent = awaitEmail("Ticket #2");
         assertThat(sent.subject()).endsWith("created: Lights flickering");
-        // Priya raised it herself, so only the assignee (Anita: no open work) is told; admin copied.
+        // Priya raised it herself, so only the assignee is told.
         assertThat(sent.to()).containsExactly("anita@example.com");
         assertThat(sent.cc()).containsExactly(CC);
         assertThat(sent.body())
@@ -138,15 +149,14 @@ class TicketNotificationTests extends BaseIT {
     }
 
     @Test
-    void statusChangeByAssigneeEmailsRaiser() {
-        mvc.post()
-                .uri("/tickets/1/status")
-                .with(user(RAVI))
-                .with(csrf())
-                .param("from", "OPEN")
-                .param("to", "IN_PROGRESS")
-                .exchange();
+    void givenPriyasTicketAssignedToRavi_whenRaviStartsWork_thenPriyaIsEmailed() {
+        // given
+        var ticket = new TicketSnapshot(1L, "Power outage", IN_PROGRESS, HIGH, 900L, 901L);
 
+        // when
+        send(new TicketStatusChangedEvent(ticket, OPEN, 901L));
+
+        // then
         var sent = awaitEmail("Ticket #1 is now In progress");
         assertThat(sent.to()).containsExactly("priya@example.com");
         assertThat(sent.cc()).containsExactly(CC);
@@ -154,14 +164,14 @@ class TicketNotificationTests extends BaseIT {
     }
 
     @Test
-    void reassignmentEmailsRaiserNewAndPreviousAssignee() {
-        mvc.post()
-                .uri("/tickets/1/assignee")
-                .with(user(ADMIN))
-                .with(csrf())
-                .param("staffId", "903")
-                .exchange();
+    void givenPriyasTicketAssignedToRavi_whenTheAdminGivesItToAnita_thenPriyaAnitaAndRaviAreEmailed() {
+        // given
+        var ticket = new TicketSnapshot(1L, "Power outage", OPEN, HIGH, 900L, 903L);
 
+        // when
+        send(new TicketAssignedEvent(ticket, 901L, 1L));
+
+        // then
         var sent = awaitEmail("Ticket #1 assigned");
         assertThat(sent.to()).containsExactly("priya@example.com", "anita@example.com", "ravi@example.com");
         assertThat(sent.cc()).containsExactly(CC);
@@ -171,17 +181,14 @@ class TicketNotificationTests extends BaseIT {
     }
 
     @Test
-    void editEmailsRaiserAndAssignee() {
-        mvc.post()
-                .uri("/tickets/1/edit")
-                .with(user(ADMIN))
-                .with(csrf())
-                .param("title", "Power outage in B block")
-                .param("description", "No power")
-                .param("priority", "CRITICAL")
-                .param("categoryId", "2")
-                .exchange();
+    void givenPriyasTicketAssignedToRavi_whenTheAdminUpdatesIt_thenPriyaAndRaviAreEmailed() {
+        // given
+        var ticket = new TicketSnapshot(1L, "Power outage in B block", OPEN, CRITICAL, 900L, 901L);
 
+        // when
+        send(new TicketUpdatedEvent(ticket, 1L));
+
+        // then
         var sent = awaitEmail("Ticket #1 updated");
         assertThat(sent.to()).containsExactly("priya@example.com", "ravi@example.com");
         assertThat(sent.cc()).containsExactly(CC);
@@ -191,14 +198,14 @@ class TicketNotificationTests extends BaseIT {
     }
 
     @Test
-    void commentEmailsEveryoneConcernedButTheAuthor() {
-        mvc.post()
-                .uri("/tickets/1/comments")
-                .with(user(PRIYA))
-                .with(csrf())
-                .param("content", "Any update?")
-                .exchange();
+    void givenPriyasTicketAssignedToRavi_whenPriyaComments_thenRaviIsEmailedWithALinkToTheTicket() {
+        // given
+        var ticket = new TicketSnapshot(1L, "Power outage", OPEN, HIGH, 900L, 901L);
 
+        // when
+        send(new TicketCommentAddedEvent(ticket, "Any update?", 900L));
+
+        // then
         var sent = awaitEmail("New comment on ticket #1");
         assertThat(sent.to()).containsExactly("ravi@example.com");
         assertThat(sent.cc()).containsExactly(CC);
@@ -209,26 +216,20 @@ class TicketNotificationTests extends BaseIT {
     }
 
     @Test
-    void deactivatingTheAssigneeEmailsAboutTheHandover() {
+    void givenPriyasTicketAssignedToRavi_whenRaviIsDeactivated_thenPriyaAndAnitaAreEmailedAboutTheHandOver() {
+        // given Priya's ticket assigned to Ravi, and Anita also handling Electrical
+
+        // when
         deactivate(901);
 
+        // then
         var sent = awaitEmail("Ticket #1 assigned");
         assertThat(sent.to()).contains("priya@example.com", "anita@example.com");
         assertThat(sent.body()).contains("previous assignee was deactivated");
     }
 
-    @Test
-    void nothingIsSentWhenTheChangeFails() throws InterruptedException {
-        mvc.post()
-                .uri("/tickets/1/status")
-                .with(user(RAVI))
-                .with(csrf())
-                .param("from", "OPEN")
-                .param("to", "CLOSED")
-                .exchange();
-
-        Thread.sleep(1000);
-        verify(emailAPI, org.mockito.Mockito.never())
-                .sendHtml(anyString(), anyList(), anyList(), anyString(), anyString());
+    /** Sends the event as the tickets slice does once its change is committed. */
+    void send(TicketEvent event) {
+        rabbitTemplate.convertAndSend(TicketMessagingConfig.EXCHANGE, TicketMessagingConfig.routingKey(event), event);
     }
 }

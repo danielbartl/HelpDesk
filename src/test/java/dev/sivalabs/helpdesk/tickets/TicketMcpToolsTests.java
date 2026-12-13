@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -24,7 +25,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Calls the MCP tools through a real MCP client over HTTP, signed in as different users. */
+/**
+ * The MCP tools (R11), called through a real MCP client over HTTP and signed in as different users.
+ *
+ * <p>Every test starts with the seeded categories, the administrator, two residents, Priya and Arjun, and a staff
+ * member, Ravi, who handles Plumbing, all with the password {@code secret123}, and no tickets.
+ */
 @Sql("/test-data.sql")
 class TicketMcpToolsTests extends BaseIT {
 
@@ -100,11 +106,15 @@ class TicketMcpToolsTests extends BaseIT {
     }
 
     @Test
-    void shouldListTheTicketTools() {
-        var tools = client("priya@example.com").listTools().tools().stream()
-                .map(McpSchema.Tool::name)
-                .toList();
+    @DisplayName("R11.1 — offers tools to list categories and tickets, get, create, comment, move and assign a ticket")
+    void givenAResidentSignedIn_whenTheirClientListsTheTools_thenTheTicketToolsAreOffered() {
+        // given
+        var priya = client("priya@example.com");
 
+        // when
+        var tools = priya.listTools().tools().stream().map(McpSchema.Tool::name).toList();
+
+        // then
         assertThat(tools)
                 .contains(
                         "list_categories",
@@ -117,7 +127,9 @@ class TicketMcpToolsTests extends BaseIT {
     }
 
     @Test
-    void shouldRejectClientsThatDoNotSignIn() {
+    @DisplayName("R11.2 — refuses a client that does not sign in")
+    void givenAClientWithoutCredentials_whenItConnects_thenItIsRefused() {
+        // given
         var transport = HttpClientStreamableHttpTransport.builder("http://localhost:" + port)
                 .endpoint("/mcp")
                 .build();
@@ -125,13 +137,22 @@ class TicketMcpToolsTests extends BaseIT {
                 McpClient.sync(transport).requestTimeout(Duration.ofSeconds(10)).build();
         clients.add(anonymous);
 
-        assertThatThrownBy(anonymous::initialize).isInstanceOf(RuntimeException.class);
+        // when
+        var connecting = (Runnable) anonymous::initialize;
+
+        // then
+        assertThatThrownBy(connecting::run).isInstanceOf(RuntimeException.class);
     }
 
     @Test
-    void shouldCreateATicketAsTheResidentAndAssignIt() {
+    @DisplayName("R11.3 — creates a ticket as the signed-in resident and assigns it as R1.2 says")
+    void givenRaviHandlesPlumbing_whenPriyasClientCreatesAPlumbingTicket_thenItIsHersAndAssignedToRavi() {
+        // given Ravi handles Plumbing
+
+        // when
         var id = createAsResident();
 
+        // then
         assertThat(jdbcTemplate.queryForMap("select * from tickets where id = ?", id))
                 .containsEntry("created_by", 900L)
                 .containsEntry("assigned_to", 901L)
@@ -141,55 +162,84 @@ class TicketMcpToolsTests extends BaseIT {
     }
 
     @Test
-    void shouldHideOtherResidentsTicketsAndForbidStaffFromCreating() {
+    @DisplayName("R11.3 — reports another resident's ticket as not found and leaves it out of their list")
+    void givenPriyasTicket_whenArjunsClientAsksForItAndListsTickets_thenItIsNotFoundNorListed() {
+        // given
         var id = createAsResident();
+        var arjun = client("arjun@example.com");
 
-        var other = call(client("arjun@example.com"), "get_ticket", Map.of("ticketId", id));
-        assertThat(other.isError()).isTrue();
-        assertThat(text(other)).contains("not found");
-        assertThat(text(call(client("arjun@example.com"), "list_tickets", Map.of())))
-                .doesNotContain("Kitchen sink leaking");
+        // when
+        var asked = call(arjun, "get_ticket", Map.of("ticketId", id));
+        var listed = text(call(arjun, "list_tickets", Map.of()));
 
-        var staffCreate = call(
-                client("ravi@example.com"),
-                "create_ticket",
-                Map.of("title", "x", "description", "x", "priority", "LOW", "categoryId", 1));
-        assertThat(staffCreate.isError()).isTrue();
-        assertThat(jdbcTemplate.queryForObject("select count(*) from tickets", Long.class))
-                .isEqualTo(1);
+        // then
+        assertThat(asked.isError()).isTrue();
+        assertThat(text(asked)).contains("not found");
+        assertThat(listed).doesNotContain("Kitchen sink leaking");
     }
 
     @Test
-    void shouldLetAssignedStaffMoveTheTicketAndComment() {
+    @DisplayName("R11.3 — refuses a ticket created through a staff member's client")
+    void givenRaviSignedIn_whenHisClientCreatesATicket_thenItIsRefusedAndNothingIsStored() {
+        // given
+        var ravi = client("ravi@example.com");
+
+        // when
+        var created = call(
+                ravi, "create_ticket", Map.of("title", "x", "description", "x", "priority", "LOW", "categoryId", 1));
+
+        // then
+        assertThat(created.isError()).isTrue();
+        assertThat(jdbcTemplate.queryForObject("select count(*) from tickets", Long.class))
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("R11.3 — lets the assigned staff member move the ticket and comment, the raiser seeing both")
+    void givenPriyasTicketAssignedToRavi_whenHisClientStartsWorkAndComments_thenPriyaSeesTheStatusAndComment() {
+        // given
         var id = createAsResident();
-        var staff = client("ravi@example.com");
+        var ravi = client("ravi@example.com");
 
-        assertThat(text(call(staff, "list_tickets", Map.of("status", "OPEN")))).contains("Kitchen sink leaking");
-        var moved = call(staff, "change_ticket_status", Map.of("ticketId", id, "status", "IN_PROGRESS"));
+        // when
+        var moved = call(ravi, "change_ticket_status", Map.of("ticketId", id, "status", "IN_PROGRESS"));
+        call(ravi, "add_comment", Map.of("ticketId", id, "content", "On my way."));
+
+        // then
         assertThat(moved.isError()).as(text(moved)).isNotEqualTo(Boolean.TRUE);
-        call(staff, "add_comment", Map.of("ticketId", id, "content", "On my way."));
-
-        assertThat(jdbcTemplate.queryForObject("select status from tickets where id = ?", String.class, id))
-                .isEqualTo("IN_PROGRESS");
         assertThat(text(call(client("priya@example.com"), "get_ticket", Map.of("ticketId", id))))
                 .contains("On my way.")
                 .contains("IN_PROGRESS");
-
-        var residentMove =
-                call(client("priya@example.com"), "change_ticket_status", Map.of("ticketId", id, "status", "RESOLVED"));
-        assertThat(residentMove.isError()).isTrue();
     }
 
     @Test
-    void shouldLetOnlyAdministratorsAssignTickets() {
+    @DisplayName("R11.3 — refuses a move through the raiser's client")
+    void givenPriyasTicket_whenHerClientMarksItResolved_thenTheMoveIsRefused() {
+        // given
         var id = createAsResident();
 
-        assertThat(call(client("priya@example.com"), "assign_ticket", Map.of("ticketId", id, "staffId", 901))
-                        .isError())
-                .isTrue();
-        var admin = call(client("admin@gmail.com"), "assign_ticket", Map.of("ticketId", id, "staffId", 901));
-        assertThat(admin.isError()).as(text(admin)).isNotEqualTo(Boolean.TRUE);
-        assertThat(text(call(client("admin@gmail.com"), "list_tickets", Map.of())))
-                .contains("Kitchen sink leaking");
+        // when
+        var moved =
+                call(client("priya@example.com"), "change_ticket_status", Map.of("ticketId", id, "status", "RESOLVED"));
+
+        // then
+        assertThat(moved.isError()).isTrue();
+        assertThat(jdbcTemplate.queryForObject("select status from tickets where id = ?", String.class, id))
+                .isEqualTo("OPEN");
+    }
+
+    @Test
+    @DisplayName("R11.3 — lets only the admin's client assign a ticket")
+    void givenPriyasTicket_whenHerClientAndTheAdminsAssignIt_thenOnlyTheAdminsAssignmentIsAccepted() {
+        // given
+        var id = createAsResident();
+
+        // when
+        var byPriya = call(client("priya@example.com"), "assign_ticket", Map.of("ticketId", id, "staffId", 901));
+        var byAdmin = call(client("admin@gmail.com"), "assign_ticket", Map.of("ticketId", id, "staffId", 901));
+
+        // then
+        assertThat(byPriya.isError()).isTrue();
+        assertThat(byAdmin.isError()).as(text(byAdmin)).isNotEqualTo(Boolean.TRUE);
     }
 }

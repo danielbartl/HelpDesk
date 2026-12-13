@@ -1,6 +1,6 @@
 package dev.sivalabs.helpdesk.notifications;
 
-import dev.sivalabs.helpdesk.tickets.TicketMessagingConfig;
+import dev.sivalabs.helpdesk.tickets.boundary.TicketMessagingConfig;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;

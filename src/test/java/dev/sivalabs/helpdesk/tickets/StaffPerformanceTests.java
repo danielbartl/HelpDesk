@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.sivalabs.helpdesk.BaseIT;
+import dev.sivalabs.helpdesk.tickets.boundary.StaffPerformance;
+import dev.sivalabs.helpdesk.tickets.boundary.TicketAnalyticsAPI;
 import dev.sivalabs.helpdesk.users.Role;
 import dev.sivalabs.helpdesk.users.SecurityUser;
 import java.time.Duration;

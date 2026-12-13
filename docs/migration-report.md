@@ -3,8 +3,8 @@
 Features, improvements and bugs found while porting the HelpDesk UI, for the libraries they belong to. Each entry
 says what happened in HelpDesk and what would fix it. Kept up to date slice by slice.
 
-**Status:** `categories` (spike), `residents` and `staff` ported. Next: tickets → analytics → assistant → home, login,
-error pages; then remove the Thymeleaf UI, Shadleaf and htmx.
+**Status:** `categories` (spike), `residents`, `staff` and `tickets` ported. Next: analytics → assistant → home,
+login, error pages; then remove the Thymeleaf UI, Shadleaf and htmx.
 
 Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.3.0, wicket-testkit 0.4.0,
 fullstack4j skill (starters 0.7.0 not used), JDK 25.
@@ -55,6 +55,16 @@ dependencies only boundary → control → entity. Notes for the docs:
   tickets tests can't drive the staff use case. They publish `StaffDeactivatedEvent` the way staff does (account
   inactive, event, one transaction); staff's own tests prove when it publishes. Worth a recipe in `testing.md`.
 
+- Events leaving the application (tickets): `TicketService` (control) publishes in-process with
+  `ApplicationEventPublisher`; a boundary `TicketEventRelay` sends each event to RabbitMQ with
+  `@TransactionalEventListener(fallbackExecution = true)`, so a rolled-back change sends nothing. Before, the
+  publisher in `control` used the boundary's exchange config, which the direction rule forbids. Worth a recipe next
+  to "events first": in-process event in `entity`, relay to a broker in `boundary`.
+- Moving records into `entity` changes their fully qualified names, which leak into two strings the compiler can't
+  check: a JPQL constructor expression (`select new …AttachmentView(…)`, found when the context failed to start)
+  and the JSON converter's trusted packages for RabbitMQ (exact match, not a prefix). A "grep for the old package
+  in strings" step belongs in the layout guide's "moving a slice to BCE".
+
 ### F5 — Spring Security beside Wicket (improvement)
 Wicket forms carry no Spring Security CSRF token, so Spring's CSRF filter rejects them. HelpDesk exempts the Wicket
 paths from Spring CSRF and adds Wicket's `ResourceIsolationRequestCycleListener` (Fetch Metadata and Origin checks),
@@ -67,6 +77,17 @@ What made the strangler approach work: `WicketFilter` mapped only to the ported 
 `WicketFilter.FILTER_MAPPING_PARAM` = `/*` so that mounts stay absolute; mapped to `/*`, Wicket's home page mapper
 would take `/` from Spring MVC. The shell links to pages by URL during the migration (see S1).
 **Suggestion:** a "migrating an existing Spring MVC application" section in the skill.
+
+### F6a — Access refusals and missing records as HTTP statuses (improvement, tickets)
+The use cases throw Spring Security's `AccessDeniedException` (from `@PreAuthorize` or the page's own check) and
+the application's `ResourceNotFoundException`. Wicket would answer both with its internal-error page (500).
+HelpDesk installs an `IExceptionMapper` (`HelpDeskExceptionMapper`) that walks the cause chain and answers 403 and
+404, so a page only loads its data in `onInitialize` and lets the exception through; the earlier pages' own
+`AbortWithHttpErrorCodeException` handling is gone. A MockMvc GET is enough to assert the status. Rendered
+content, though, needs `WicketTester`: a stateful page answers MockMvc's GET with a redirect to its buffered
+render, so the body is empty.
+**Suggestion:** the starter registers such a mapper for `AccessDeniedException` (and a documented "not found"
+exception), and `testing.md` says when MockMvc is enough (status, resources, stateless pages) and when it isn't.
 
 ### F7 — Skill references to update (docs)
 - `SKILL.md` and `setup.md` pin Wicket 10.11 and explain the JDK 26+ `@SpringBean` limit with it; check whether it
@@ -142,6 +163,23 @@ with Spring Security. For residents also `SwTelField`, `SwTextArea` with a descr
 offers the active categories plus the inactive ones already handled, labelled "(inactive)", and an id outside the
 offered choices is rejected before the use case runs.
 
+### S6 — Text of the empty option in a select (feature, tickets)
+`SwDropdownChoice` offers no way to set the text of its null option ("All statuses", "Choose a category"), which
+every filter and form select needed; Wicket's default is "Choose One". HelpDesk's `Fields.select` overrides the
+protected `newInput` to return a `DropDownChoice` that overrides `getNullValidDisplayValue()` and
+`getNullKeyDisplayValue()`.
+**Suggestion:** `SwDropdownChoice.setPrompt(String)` (or `setNullOption(IModel<String>)`), used for both the
+"null valid" and the "nothing chosen yet" option.
+
+### S7 — Data table, attachments and dropzone (worked well, tickets)
+`SwDataTable` with `TableQuery` gave bookmarkable paging and sorting (`?page=1&sort=title,asc`), and
+`TableQuery.forSearch(...)` let the filter form redirect to the first page with the filters as parameters, which
+keeps the home page's shortcuts (`/tickets?assignee=none`) working. `SwBadgeColumn`, `SwDateColumn` (pattern and
+zone) and `SwLinkColumn.toPage` covered every column. `SwLinkFilter` with counts replaced the status tabs.
+`SwFileDropzone` (accept, count and size limits, previews) and `SwAttachmentGroup`/`SwAttachment` for the gallery
+needed nothing extra. One surprise: the data table always holds an invisible `bulkActions:clear` link, so a
+page's own `clear` link needs `.inside(...)` in testkit locators (testkit's message said exactly that).
+
 ## wicket-testkit
 
 ### T1 — Form submits refused by Wicket's resource isolation (feature)
@@ -154,6 +192,10 @@ HelpDesk's workaround is a tester subclass that adds `sec-fetch-site: same-origi
 ### T2 — HTTP status assertions (feature)
 Asserting a 404 page needed `tester.getLastResponse().getStatus()`.
 **Suggestion:** `assertStatus(404)` / `assertNotFound()`.
+Since the tickets port, pages let `ResourceNotFoundException` reach the application's exception mapper (F6a).
+`WicketTester` re-throws a page's exceptions by default, so a "not found" test calls
+`tester.setExposeExceptions(false)` to get the 404 a browser gets; a tester option for this would sit well beside
+T1's browser-like requests.
 
 ### T3 — Read a column of a repeater (feature)
 To check that a list contains a name without spelling out the whole table, HelpDesk maps
@@ -171,6 +213,14 @@ Worked well: `byLabel` finds Shadwick fields by their label, `inRowOf` finds a r
 `page.one(byLabel("Categories"))` is typed `FormComponent<?>`, so reading a `ListMultipleChoice`'s choices needs a
 cast. **Suggestion:** `byLabel(String, Class<C>)` or `one(locator, Class<C>)`. `chooseMultiple` and
 `inRowOf(model object)` worked well for the category picker and the per-row Deactivate/Activate forms.
+
+### T6 — Literal text assertions and file uploads (feature, tickets)
+`tester.assertContains` takes a regular expression, so `assertContains("Plumbing (inactive)")` fails on a page
+that shows exactly that text; HelpDesk asserts on `getLastResponseAsString()` instead. Attaching a file needs
+`form.formTester().setFile("images:input", new org.apache.wicket.util.file.File(...), "image/png")`, which means
+knowing Shadwick's inner `input` id and Wicket's own `File` type.
+**Suggestion:** `assertText(String)` matching literally, and `FormHelper.attach(byLabel("Images"), Path,
+contentType)`.
 
 ## Upstream: Apache Wicket
 
@@ -197,3 +247,9 @@ setting authoritative.
   BCE `entity` packages.
 - Tests of slices not yet ported are still in their old style; convert each slice's tests to given/when/then when
   it is ported.
+- The tickets spec leaves the analytics requirements (`report-ticket-analytics`, `TicketAnalyticsAPI`) to the
+  analytics slice's port; their tests are still in the old style.
+- RabbitMQ: the ticket events moved to `tickets.entity`, so their JSON type ids changed and the converter now
+  trusts `dev.sivalabs.helpdesk.tickets.entity`. Messages still in the durable notifications queue from before the
+  deploy can't be read and go to the dead-letter queue: drain the queue before deploying, or accept losing those
+  emails.

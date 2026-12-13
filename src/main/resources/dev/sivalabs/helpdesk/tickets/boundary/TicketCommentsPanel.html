@@ -1,0 +1,27 @@
+<wicket:panel xmlns:wicket="http://wicket.apache.org">
+<section wicket:id="card" id="comments">
+    <header class="sw-card-header">
+        <h2 wicket:id="heading" class="sw-card-title">Comments (2)</h2>
+    </header>
+    <div class="sw-card-content stack">
+        <p wicket:id="noComments" class="muted">No comments yet.</p>
+        <ol wicket:id="thread" class="comment-list">
+            <li wicket:id="comment" class="comment">
+                <div class="comment-meta">
+                    <strong wicket:id="author">Ravi Kumar</strong>
+                    <span wicket:id="byRaiser"></span>
+                    <span wicket:id="writtenAt" class="muted">26 Nov 2026, 10:00</span>
+                </div>
+                <p wicket:id="text" class="comment-content">I will check this today.</p>
+            </li>
+        </ol>
+        <form wicket:id="commentForm" class="form-stack">
+            <div wicket:id="content"></div>
+            <div class="toolbar">
+                <button wicket:id="post" type="submit">Post Comment</button>
+            </div>
+        </form>
+        <p wicket:id="closedNote" class="muted">This ticket is closed and takes no more comments.</p>
+    </div>
+</section>
+</wicket:panel>

@@ -6,6 +6,7 @@ import dev.jbaby.shadwick.components.SwAppLayout;
 import dev.jbaby.shadwick.components.SwBreadcrumb;
 import dev.jbaby.shadwick.components.SwFeedbackPanel;
 import dev.jbaby.shadwick.components.SwUserMenu;
+import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.users.AccessPolicy;
 import dev.sivalabs.helpdesk.users.SecurityUser;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,6 +29,7 @@ import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.UrlResourceReference;
 import org.apache.wicket.spring.injection.annot.SpringBean;
+import org.apache.wicket.util.string.StringValueConversionException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -63,6 +65,15 @@ public abstract class HelpDeskPage extends SwAppLayout {
     protected void onInitialize() {
         super.onInitialize();
         add(feedback(), heading());
+    }
+
+    /** The page's {@code id} parameter; one that is missing or not a number is not found, like an unknown id. */
+    protected long idParameter() {
+        try {
+            return getPageParameters().get("id").toLong();
+        } catch (StringValueConversionException e) {
+            throw new ResourceNotFoundException("No such page: " + getPageParameters());
+        }
     }
 
     private Component feedback() {
@@ -196,9 +207,9 @@ public abstract class HelpDeskPage extends SwAppLayout {
         return RequestCycle.get().getUrlRenderer().renderContextRelativeUrl(contextRelativePath);
     }
 
-    private static @Nullable Object principal() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication == null ? null : authentication.getPrincipal();
+    /** The signed-in user, as Spring Security holds them: what {@code AccessPolicy} and the services take. */
+    protected static @Nullable Object principal() {
+        return SignedIn.principal();
     }
 
     private static Account currentUser() {

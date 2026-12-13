@@ -9,6 +9,13 @@ import dev.sivalabs.helpdesk.residents.boundary.ResidentsPage;
 import dev.sivalabs.helpdesk.staff.boundary.AddStaffMemberPage;
 import dev.sivalabs.helpdesk.staff.boundary.EditStaffMemberPage;
 import dev.sivalabs.helpdesk.staff.boundary.StaffPage;
+import dev.sivalabs.helpdesk.tickets.boundary.AllTicketsPage;
+import dev.sivalabs.helpdesk.tickets.boundary.AssignedTicketsPage;
+import dev.sivalabs.helpdesk.tickets.boundary.EditTicketPage;
+import dev.sivalabs.helpdesk.tickets.boundary.MyTicketsPage;
+import dev.sivalabs.helpdesk.tickets.boundary.NewTicketPage;
+import dev.sivalabs.helpdesk.tickets.boundary.TicketImageResource;
+import dev.sivalabs.helpdesk.tickets.boundary.TicketPage;
 import org.apache.wicket.Page;
 import org.apache.wicket.RuntimeConfigurationType;
 import org.apache.wicket.csp.CSPDirective;
@@ -34,6 +41,8 @@ public class HelpDeskWicketApplication extends WebApplication {
         "/admin/residents/*",
         "/admin/staff",
         "/admin/staff/*",
+        "/tickets",
+        "/tickets/*",
         "/wicket/*"
     };
 
@@ -64,6 +73,7 @@ public class HelpDeskWicketApplication extends WebApplication {
         super.init();
         getComponentInstantiationListeners().add(new SpringComponentInjector(this, applicationContext));
         getMarkupSettings().setStripWicketTags(true);
+        setExceptionMapperProvider(HelpDeskExceptionMapper::new);
         // Wicket forms carry no Spring Security CSRF token; Wicket rejects cross-site requests itself
         getRequestCycleListeners().add(new ResourceIsolationRequestCycleListener());
         // the application themes load their fonts from Google Fonts
@@ -88,5 +98,12 @@ public class HelpDeskWicketApplication extends WebApplication {
         mountPage("/admin/staff", StaffPage.class);
         mountPage("/admin/staff/new", AddStaffMemberPage.class);
         mountPage("/admin/staff/${id}/edit", EditStaffMemberPage.class);
+        mountPage("/tickets", AllTicketsPage.class);
+        mountPage("/tickets/mine", MyTicketsPage.class);
+        mountPage("/tickets/assigned", AssignedTicketsPage.class);
+        mountPage("/tickets/new", NewTicketPage.class);
+        mountPage("/tickets/${id}", TicketPage.class);
+        mountPage("/tickets/${id}/edit", EditTicketPage.class);
+        mountResource("/tickets/${id}/attachments/${attachmentId}", TicketImageResource.REFERENCE);
     }
 }

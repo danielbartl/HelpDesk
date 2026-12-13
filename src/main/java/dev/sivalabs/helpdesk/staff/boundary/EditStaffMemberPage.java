@@ -5,7 +5,6 @@ import dev.jbaby.shadwick.components.SwFormErrors;
 import dev.jbaby.shadwick.components.form.SwMultiCombobox;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
-import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
@@ -27,10 +26,8 @@ import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.model.CompoundPropertyModel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
-import org.apache.wicket.request.http.flow.AbortWithHttpErrorCodeException;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.spring.injection.annot.SpringBean;
-import org.apache.wicket.util.string.StringValueConversionException;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -38,8 +35,6 @@ import org.jspecify.annotations.Nullable;
  * command's, and a rejected command shows its violations next to the fields.
  */
 public class EditStaffMemberPage extends HelpDeskPage {
-    private static final int NOT_FOUND = 404;
-
     @SpringBean
     private StaffService staffService;
 
@@ -72,7 +67,7 @@ public class EditStaffMemberPage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        var member = load(staffMemberId());
+        var member = staffService.getStaffMember(idParameter());
         changes = new CompoundPropertyModel<>(new Changes(member));
         offeredCategories = offeredTo(List.copyOf(member.categoryIds()));
         add(card(form(name(), email(), mobile(), permanentAddress(), categories(), cancel(), save())));
@@ -142,23 +137,6 @@ public class EditStaffMemberPage extends HelpDeskPage {
             FieldErrors.show(form, "email", "A user with this email already exists");
         } catch (InvalidCategoryException e) {
             FieldErrors.show(form, "categoryIds", "Choose only active categories");
-        }
-    }
-
-    /** The id of the staff member to edit; an id that isn't a number is not found. */
-    private long staffMemberId() {
-        try {
-            return getPageParameters().get("id").toLong();
-        } catch (StringValueConversionException e) {
-            throw new AbortWithHttpErrorCodeException(NOT_FOUND);
-        }
-    }
-
-    private StaffMember load(long id) {
-        try {
-            return staffService.getStaffMember(id);
-        } catch (ResourceNotFoundException e) {
-            throw new AbortWithHttpErrorCodeException(NOT_FOUND);
         }
     }
 

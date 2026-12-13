@@ -224,6 +224,7 @@ class StaffPageTests extends BaseIT {
     @ValueSource(strings = {"1", "9999", "abc"})
     void givenAnIdThatIsNotAStaffMembers_whenTheAdminOpensItsEditPage_thenThePageIsNotFound(String id) {
         // given an administrator's, an unknown and a malformed id
+        tester.setExposeExceptions(false); // answer as the application does, through its exception mapper
 
         // when
         tester.startPage(EditStaffMemberPage.class, new PageParameters().set("id", id));

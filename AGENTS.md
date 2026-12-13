@@ -35,9 +35,12 @@ slices use BCE packages: pages live in `<slice>.boundary`, their markup in `src/
   `onDetach` only for a model that no component holds.
 - **Forms bind a `CompoundPropertyModel`** over a small mutable class whose fields are named like the use case's
   command's components, so `FieldErrors` can show a rejected command's violations next to the fields.
-- **Shared pieces are in `shell.boundary`**: `HelpDeskPage` (layout, sidebar, breadcrumb), `Fields` (text, email,
-  new password, tel, text area), `AddLink`, `CancelLink`, `SaveButton`, `ActiveBadge`, `ToggleActiveForm`,
-  `VisibleWhen`, `DateLabel`, `FieldErrors`. Move something there when a second page needs it.
+- **Shared pieces are in `shell.boundary`**: `HelpDeskPage` (layout, sidebar, breadcrumb, `idParameter()`),
+  `Fields` (text, email, new password, tel, text area, select with a prompt), `AddLink`, `CancelLink`, `SaveButton`,
+  `ActiveBadge`, `ToggleActiveForm`, `VisibleWhen`, `DateLabel` (`withTime` for date and time), `FieldErrors`,
+  `SignedIn` (the principal, for use cases that take it). Move something there when a second page needs it.
+- **Refusals and missing records are exceptions**: a page throws `AccessDeniedException` when the user may not open
+  it, and lets the use case's `ResourceNotFoundException` through; `HelpDeskExceptionMapper` answers 403 and 404.
 - Page tests use wicket-testkit with `BrowserLikeWicketTester` and locate by label or `wicket:id`, so keep ids stable.
 
 ## Shadleaf (Thymeleaf UI components)

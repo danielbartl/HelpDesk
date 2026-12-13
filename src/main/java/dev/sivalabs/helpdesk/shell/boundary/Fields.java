@@ -1,11 +1,17 @@
 package dev.sivalabs.helpdesk.shell.boundary;
 
+import dev.jbaby.shadwick.components.form.SwDropdownChoice;
 import dev.jbaby.shadwick.components.form.SwEmailField;
 import dev.jbaby.shadwick.components.form.SwPasswordField;
 import dev.jbaby.shadwick.components.form.SwTelField;
 import dev.jbaby.shadwick.components.form.SwTextArea;
 import dev.jbaby.shadwick.components.form.SwTextField;
+import java.util.List;
 import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.markup.html.form.DropDownChoice;
+import org.apache.wicket.markup.html.form.IChoiceRenderer;
+import org.apache.wicket.model.IModel;
+import org.apache.wicket.model.Model;
 import org.apache.wicket.validation.validator.EmailAddressValidator;
 
 /**
@@ -43,6 +49,34 @@ public final class Fields {
 
     public static SwTextArea<String> textArea(String id, String label) {
         return new SwTextArea<String>(id, label).addToInput(AttributeModifier.replace("rows", "3"));
+    }
+
+    /**
+     * A native select whose empty option reads {@code prompt}: "All statuses" where choosing nothing is valid
+     * ({@code getInput().setNullValid(true)}), "Select a category" while nothing is chosen yet otherwise.
+     */
+    public static <T> SwDropdownChoice<T> select(
+            String id,
+            String label,
+            IModel<? extends List<? extends T>> choices,
+            IChoiceRenderer<? super T> renderer,
+            String prompt) {
+        return new SwDropdownChoice<T>(id, Model.of(label), null, choices, renderer) {
+            @Override
+            protected DropDownChoice<T> newInput(String inputId, IModel<T> model) {
+                return new DropDownChoice<>(inputId, model, choices, renderer) {
+                    @Override
+                    protected String getNullValidDisplayValue() {
+                        return prompt;
+                    }
+
+                    @Override
+                    protected String getNullKeyDisplayValue() {
+                        return prompt;
+                    }
+                };
+            }
+        };
     }
 
     private static AttributeModifier noAutocomplete() {

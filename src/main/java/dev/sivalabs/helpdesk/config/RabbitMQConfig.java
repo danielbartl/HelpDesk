@@ -15,6 +15,6 @@ class RabbitMQConfig {
 
     @Bean
     MessageConverter jsonMessageConverter() {
-        return new JacksonJsonMessageConverter("dev.sivalabs.helpdesk.tickets");
+        return new JacksonJsonMessageConverter("dev.sivalabs.helpdesk.tickets.entity");
     }
 }
