@@ -18,9 +18,31 @@ This file provides guidance to AI Agents when working with code in this reposito
   - `fix(api): handle null pointer in message service`
   - `test(ui): add component tests for login form`
 
+## Wicket pages (Shadwick)
+
+The UI is moving slice by slice from Thymeleaf/Shadleaf to Wicket with Shadwick (`docs/migration-report.md`). Ported
+slices use BCE packages: pages live in `<slice>.boundary`, their markup in `src/main/resources` under the same package.
+
+- **`onInitialize` is the page's outline.** It creates the page's models, then adds the component tree in one
+  expression that mirrors the markup, e.g. `add(card(form(name(), email(), mobile(), cancel(), save())))` or
+  `add(addLink(), table(rows()), empty())`. No component is configured there. The constructor only passes
+  `PageParameters` on; loading data and turning an unknown id into a 404 happen in `onInitialize`.
+- **One factory method per component**, named after its `wicket:id`, returning `Component`. It holds that component's
+  model, rules and behaviour, and a comment only where something needs explaining.
+- **Containers take their children as arguments** (`form(Component... fields)`, `table(Component rows)`); a form adds
+  its own `SwFormErrors`. A repeater's `populateItem` is a row's outline: `row.add(name(member), status(member), …)`.
+- **Models are attached to the components that use them**, so those components detach them; a page overrides
+  `onDetach` only for a model that no component holds.
+- **Forms bind a `CompoundPropertyModel`** over a small mutable class whose fields are named like the use case's
+  command's components, so `FieldErrors` can show a rejected command's violations next to the fields.
+- **Shared pieces are in `shell.boundary`**: `HelpDeskPage` (layout, sidebar, breadcrumb), `Fields` (text, email,
+  new password, tel, text area), `AddLink`, `CancelLink`, `SaveButton`, `ActiveBadge`, `ToggleActiveForm`,
+  `VisibleWhen`, `DateLabel`, `FieldErrors`. Move something there when a second page needs it.
+- Page tests use wicket-testkit with `BrowserLikeWicketTester` and locate by label or `wicket:id`, so keep ids stable.
+
 ## Shadleaf (Thymeleaf UI components)
 
-- The UI uses Shadleaf: UI components as Thymeleaf tags with the `sl:` prefix
+- The pages not ported yet use Shadleaf: UI components as Thymeleaf tags with the `sl:` prefix
   (`xmlns:sl="https://shadleaf.dev/sl"`), rendered on the server. Not React: no JSX, no Radix, no `asChild`.
 - Docs as Markdown: https://shadleaf.dev/<version>/llms.txt. Read the component's page
   (`.../components/<name>.md`) before using a component; it ends with the attribute table.

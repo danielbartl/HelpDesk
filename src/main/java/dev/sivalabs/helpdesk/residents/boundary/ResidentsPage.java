@@ -1,20 +1,18 @@
 package dev.sivalabs.helpdesk.residents.boundary;
 
-import dev.jbaby.shadwick.Sw;
-import dev.jbaby.shadwick.behaviors.BadgeBehavior;
-import dev.jbaby.shadwick.components.SwBadge;
 import dev.jbaby.shadwick.components.SwEmptyState;
-import dev.jbaby.shadwick.components.SwIcon;
 import dev.jbaby.shadwick.components.SwTable;
 import dev.sivalabs.helpdesk.residents.control.ResidentService;
 import dev.sivalabs.helpdesk.residents.entity.Resident;
+import dev.sivalabs.helpdesk.shell.boundary.ActiveBadge;
+import dev.sivalabs.helpdesk.shell.boundary.AddLink;
+import dev.sivalabs.helpdesk.shell.boundary.DateLabel;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
+import dev.sivalabs.helpdesk.shell.boundary.VisibleWhen;
 import java.util.List;
 import java.util.Objects;
+import org.apache.wicket.Component;
 import org.apache.wicket.markup.html.basic.Label;
-import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.list.ListItem;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.model.IModel;
@@ -29,7 +27,7 @@ public class ResidentsPage extends HelpDeskPage {
     @SpringBean
     private ResidentService residentService;
 
-    private final IModel<List<Resident>> residents = LoadableDetachableModel.of(() -> residentService.findResidents());
+    private IModel<List<Resident>> residents;
 
     public ResidentsPage(PageParameters parameters) {
         super(parameters);
@@ -48,66 +46,62 @@ public class ResidentsPage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        add(addLink(), table(), empty());
+        residents = LoadableDetachableModel.of(() -> residentService.findResidents());
+        add(addLink(), table(rows()), empty());
     }
 
-    private BookmarkablePageLink<Void> addLink() {
-        var link = new BookmarkablePageLink<Void>("add", AddResidentPage.class);
-        link.add(Sw.Behaviors.button());
-        link.add(new SwIcon("icon", "plus"));
-        return link;
+    private Component addLink() {
+        return new AddLink("add", AddResidentPage.class);
     }
 
-    private SwTable table() {
-        var table = new SwTable("table") {
+    private Component table(Component rows) {
+        return new SwTable("table").add(rows).add(new VisibleWhen(residents.map(list -> !list.isEmpty())));
+    }
+
+    private Component rows() {
+        return new ListView<>("rows", residents) {
             @Override
-            protected void onConfigure() {
-                super.onConfigure();
-                setVisible(!residents.getObject().isEmpty());
+            protected void populateItem(ListItem<Resident> row) {
+                var resident = row.getModelObject();
+                row.add(
+                        name(resident),
+                        email(resident),
+                        flatNumber(resident),
+                        mobile(resident),
+                        status(resident),
+                        createdAt(resident));
             }
         };
-        table.add(new ListView<>("rows", residents) {
-            @Override
-            protected void populateItem(ListItem<Resident> item) {
-                populateRow(item, item.getModelObject());
-            }
-        });
-        return table;
     }
 
-    private void populateRow(ListItem<Resident> item, Resident resident) {
-        item.add(new Label("name", resident.name()));
-        item.add(new Label("email", resident.email()));
-        item.add(new Label("flatNumber", Objects.requireNonNullElse(resident.flatNumber(), NONE)));
-        item.add(new Label("mobile", Objects.requireNonNullElse(resident.mobile(), NONE)));
-        item.add(
-                resident.active()
-                        ? new SwBadge("status", "Active", BadgeBehavior.Variant.SECONDARY)
-                        : new SwBadge("status", "Inactive", BadgeBehavior.Variant.OUTLINE));
-        item.add(new Label("createdAt", createdOn(resident)));
+    private Component name(Resident resident) {
+        return new Label("name", resident.name());
     }
 
-    private String createdOn(Resident resident) {
-        return DateTimeFormatter.ofPattern("dd MMM yyyy", getLocale())
-                .withZone(ZoneId.systemDefault())
-                .format(resident.createdAt());
+    private Component email(Resident resident) {
+        return new Label("email", resident.email());
     }
 
-    private SwEmptyState empty() {
-        var empty = new SwEmptyState("empty", "No residents yet") {
-            @Override
-            protected void onConfigure() {
-                super.onConfigure();
-                setVisible(residents.getObject().isEmpty());
-            }
-        };
-        empty.setIcon("users").setHeadingLevel(2);
-        return empty;
+    private Component flatNumber(Resident resident) {
+        return new Label("flatNumber", Objects.requireNonNullElse(resident.flatNumber(), NONE));
     }
 
-    @Override
-    protected void onDetach() {
-        residents.detach();
-        super.onDetach();
+    private Component mobile(Resident resident) {
+        return new Label("mobile", Objects.requireNonNullElse(resident.mobile(), NONE));
+    }
+
+    private Component status(Resident resident) {
+        return new ActiveBadge("status", resident.active());
+    }
+
+    private Component createdAt(Resident resident) {
+        return new DateLabel("createdAt", resident.createdAt());
+    }
+
+    private Component empty() {
+        return new SwEmptyState("empty", "No residents yet")
+                .setIcon("users")
+                .setHeadingLevel(2)
+                .add(new VisibleWhen(residents.map(List::isEmpty)));
     }
 }

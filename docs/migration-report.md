@@ -88,6 +88,15 @@ and tests run without DevTools.
 **Suggestion:** `wicket-spring-boot-starter` ships that `spring-devtools.properties` (with a pattern libraries like
 Shadwick and Wicket Oat can extend, or one entry each), and the setup docs mention it.
 
+### F9 — Page shape in `layout.md` (docs)
+HelpDesk's pages follow the structure of `wicket-forms-example`: `onInitialize` is the page's outline, one
+expression that mirrors the markup (`add(card(form(name(), email(), mobile(), cancel(), save())))`), with one factory
+method per component named after its `wicket:id` and containers taking their children as arguments. Two refinements
+over the example: every factory returns its component (no `void` builders adding to fields), and models are attached
+to the components that use them, so pages need no `onDetach` (an `onDetach` touching a model created in an aborted
+`onInitialize` threw a `NullPointerException` after a 404). The convention is in HelpDesk's `AGENTS.md`.
+**Suggestion:** show this shape in the skill's page example (`layout.md`), so generated pages start readable.
+
 ## Shadwick
 
 ### S1 — Sidebar entries for URLs (feature)

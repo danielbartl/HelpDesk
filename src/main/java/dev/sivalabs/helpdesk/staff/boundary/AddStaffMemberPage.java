@@ -1,29 +1,26 @@
 package dev.sivalabs.helpdesk.staff.boundary;
 
-import dev.jbaby.shadwick.Sw;
-import dev.jbaby.shadwick.behaviors.ButtonBehavior;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
-import dev.jbaby.shadwick.components.form.SwTelField;
-import dev.jbaby.shadwick.components.form.SwTextArea;
-import dev.jbaby.shadwick.components.form.SwTextField;
-import dev.sivalabs.helpdesk.shell.boundary.CommandFields;
+import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
+import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
+import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
 import dev.sivalabs.helpdesk.staff.control.CreateStaffCmd;
 import dev.sivalabs.helpdesk.staff.control.StaffService;
 import dev.sivalabs.helpdesk.users.EmailAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
 import java.io.Serializable;
 import java.util.List;
-import org.apache.wicket.AttributeModifier;
-import org.apache.wicket.markup.html.form.Button;
+import org.apache.wicket.Component;
 import org.apache.wicket.markup.html.form.Form;
-import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.model.CompoundPropertyModel;
+import org.apache.wicket.model.IModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.spring.injection.annot.SpringBean;
+import org.jspecify.annotations.Nullable;
 
 /**
  * `add-staff-member`, for ADMIN. The fields are named like {@link CreateStaffCmd}'s components; the rules are the
@@ -34,7 +31,7 @@ public class AddStaffMemberPage extends HelpDeskPage {
     @SpringBean
     private StaffService staffService;
 
-    private final NewStaffMember staffMember = new NewStaffMember();
+    private IModel<NewStaffMember> staffMember;
 
     public AddStaffMemberPage(PageParameters parameters) {
         super(parameters);
@@ -58,47 +55,55 @@ public class AddStaffMemberPage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        var card = new SwCard("card");
-        card.add(form());
-        add(card);
+        staffMember = new CompoundPropertyModel<>(new NewStaffMember());
+        add(card(form(name(), email(), initialPassword(), mobile(), permanentAddress(), cancel(), save())));
     }
 
-    private Form<NewStaffMember> form() {
-        var form = new Form<>("form", new CompoundPropertyModel<>(staffMember)) {
+    private Component card(Component form) {
+        return new SwCard("card").add(form);
+    }
+
+    private Component form(Component... fields) {
+        var form = new Form<>("form", staffMember) {
             @Override
             protected void onSubmit() {
                 save(this);
             }
         };
-        form.add(new SwFormErrors("errors", form));
-        form.add(new SwTextField<String>("name", "Name").addToInput(AttributeModifier.replace("autocomplete", "off")));
-        form.add(CommandFields.email("email", "Email"));
-        form.add(CommandFields.newPassword("password", "Initial password"));
-        form.add(new SwTelField("mobile", "Mobile")
-                .setPlaceholder("e.g. 9876543210")
-                .addToInput(AttributeModifier.replace("autocomplete", "off")));
-        form.add(new SwTextArea<String>("permanentAddress", "Permanent address")
-                .setDescription("Optional.")
-                .addToInput(AttributeModifier.replace("rows", "3")));
-        form.add(cancelLink(), saveButton());
-        return form;
+        return form.add(new SwFormErrors("errors", form)).add(fields);
     }
 
-    private BookmarkablePageLink<Void> cancelLink() {
-        var link = new BookmarkablePageLink<Void>("cancel", StaffPage.class);
-        link.add(Sw.Behaviors.button(ButtonBehavior.Variant.OUTLINE));
-        return link;
+    private Component name() {
+        return Fields.text("name", "Name");
     }
 
-    private Button saveButton() {
-        var button = new Button("save");
-        button.add(Sw.Behaviors.button());
-        return button;
+    private Component email() {
+        return Fields.email("email", "Email");
     }
 
-    private void save(Form<NewStaffMember> form) {
+    private Component initialPassword() {
+        return Fields.newPassword("password", "Initial password");
+    }
+
+    private Component mobile() {
+        return Fields.tel("mobile", "Mobile").setPlaceholder("e.g. 9876543210");
+    }
+
+    private Component permanentAddress() {
+        return Fields.textArea("permanentAddress", "Permanent address").setDescription("Optional.");
+    }
+
+    private Component cancel() {
+        return new CancelLink("cancel", StaffPage.class);
+    }
+
+    private Component save() {
+        return new SaveButton("save");
+    }
+
+    private void save(Form<?> form) {
         try {
-            staffService.createStaffMember(staffMember.toCommand());
+            staffService.createStaffMember(staffMember.getObject().toCommand());
             getSession().success("Staff member created successfully");
             setResponsePage(StaffPage.class);
         } catch (ConstraintViolationException rejection) {
@@ -110,10 +115,19 @@ public class AddStaffMemberPage extends HelpDeskPage {
 
     /** What the form edits: the command's components, mutable. */
     static class NewStaffMember implements Serializable {
+        @Nullable
         String name;
+
+        @Nullable
         String email;
+
+        @Nullable
         String password;
+
+        @Nullable
         String mobile;
+
+        @Nullable
         String permanentAddress;
 
         CreateStaffCmd toCommand() {

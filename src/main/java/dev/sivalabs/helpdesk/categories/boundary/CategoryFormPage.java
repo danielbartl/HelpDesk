@@ -1,24 +1,23 @@
 package dev.sivalabs.helpdesk.categories.boundary;
 
-import dev.jbaby.shadwick.Sw;
-import dev.jbaby.shadwick.behaviors.ButtonBehavior;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
-import dev.jbaby.shadwick.components.form.SwTextArea;
-import dev.jbaby.shadwick.components.form.SwTextField;
 import dev.sivalabs.helpdesk.categories.control.CategoryNameAlreadyExistsException;
 import dev.sivalabs.helpdesk.categories.control.CategoryService;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
+import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
+import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
+import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
+import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
+import java.io.Serializable;
 import java.util.List;
-import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.Component;
 import org.apache.wicket.markup.html.basic.Label;
-import org.apache.wicket.markup.html.form.Button;
 import org.apache.wicket.markup.html.form.Form;
-import org.apache.wicket.markup.html.link.BookmarkablePageLink;
+import org.apache.wicket.model.CompoundPropertyModel;
 import org.apache.wicket.model.IModel;
-import org.apache.wicket.model.Model;
 import org.apache.wicket.request.http.flow.AbortWithHttpErrorCodeException;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.spring.injection.annot.SpringBean;
@@ -33,43 +32,10 @@ public class CategoryFormPage extends HelpDeskPage {
     @SpringBean
     private CategoryService categoryService;
 
-    private final @Nullable Long categoryId;
-    private final IModel<String> name = Model.of("");
-    private final IModel<String> description = Model.of("");
-    private SwTextField<String> nameField;
+    private IModel<CategoryDetails> details;
 
     public CategoryFormPage(PageParameters parameters) {
         super(parameters);
-        categoryId = idOf(parameters);
-        if (categoryId != null) {
-            load(categoryId);
-        }
-    }
-
-    private static @Nullable Long idOf(PageParameters parameters) {
-        var id = parameters.get("id");
-        if (id.isEmpty()) {
-            return null;
-        }
-        try {
-            return id.toLong();
-        } catch (StringValueConversionException e) {
-            throw new AbortWithHttpErrorCodeException(NOT_FOUND);
-        }
-    }
-
-    private void load(Long id) {
-        try {
-            var category = categoryService.getCategory(id);
-            name.setObject(category.name());
-            description.setObject(category.description());
-        } catch (ResourceNotFoundException e) {
-            throw new AbortWithHttpErrorCodeException(NOT_FOUND);
-        }
-    }
-
-    private boolean isNew() {
-        return categoryId == null;
     }
 
     @Override
@@ -90,63 +56,94 @@ public class CategoryFormPage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        var card = new SwCard("card");
-        card.add(form());
-        add(card);
+        details = new CompoundPropertyModel<>(isNew() ? new CategoryDetails() : load(categoryId()));
+        add(card(form(name(), description(), cancel(), save())));
     }
 
-    private Form<Void> form() {
-        var form = new Form<Void>("form") {
+    private Component card(Component form) {
+        return new SwCard("card").add(form);
+    }
+
+    private Component form(Component... fields) {
+        var form = new Form<>("form", details) {
             @Override
             protected void onSubmit() {
-                save();
+                save(this);
             }
         };
-        nameField = nameField();
-        form.add(new SwFormErrors("errors", form), nameField, descriptionField(), cancelLink(), saveButton());
-        return form;
+        return form.add(new SwFormErrors("errors", form)).add(fields);
     }
 
-    private SwTextField<String> nameField() {
-        var field = new SwTextField<>("name", "Name", name);
-        field.setRequired(true);
-        field.addValidator(StringValidator.maximumLength(CategoryService.MAX_NAME_LENGTH));
-        field.addToInput(AttributeModifier.replace("autocomplete", "off"));
-        return field;
+    private Component name() {
+        return Fields.text("name", "Name")
+                .setRequired(true)
+                .addValidator(StringValidator.maximumLength(CategoryService.MAX_NAME_LENGTH));
     }
 
-    private SwTextArea<String> descriptionField() {
-        var field = new SwTextArea<>("description", "Description", description);
-        field.addValidator(StringValidator.maximumLength(CategoryService.MAX_DESCRIPTION_LENGTH));
-        field.addToInput(AttributeModifier.replace("rows", "3"));
-        return field;
+    private Component description() {
+        return Fields.textArea("description", "Description")
+                .addValidator(StringValidator.maximumLength(CategoryService.MAX_DESCRIPTION_LENGTH));
     }
 
-    private BookmarkablePageLink<Void> cancelLink() {
-        var link = new BookmarkablePageLink<Void>("cancel", CategoriesPage.class);
-        link.add(Sw.Behaviors.button(ButtonBehavior.Variant.OUTLINE));
-        return link;
+    private Component cancel() {
+        return new CancelLink("cancel", CategoriesPage.class);
     }
 
-    private Button saveButton() {
-        var button = new Button("save");
-        button.add(Sw.Behaviors.button());
-        button.add(new Label("saveLabel", isNew() ? "Create Category" : "Save Changes"));
-        return button;
+    private Component save() {
+        return new SaveButton("save").add(new Label("saveLabel", isNew() ? "Create Category" : "Save Changes"));
     }
 
-    private void save() {
+    private void save(Form<?> form) {
+        var category = details.getObject();
         try {
-            if (categoryId == null) {
-                categoryService.createCategory(name.getObject(), description.getObject());
+            if (isNew()) {
+                categoryService.createCategory(category.name, category.description);
                 getSession().success("Category created successfully");
             } else {
-                categoryService.updateCategory(categoryId, name.getObject(), description.getObject());
+                categoryService.updateCategory(categoryId(), category.name, category.description);
                 getSession().success("Category updated successfully");
             }
             setResponsePage(CategoriesPage.class);
         } catch (CategoryNameAlreadyExistsException e) {
-            nameField.getInput().error("A category with this name already exists");
+            FieldErrors.show(form, "name", "A category with this name already exists");
+        }
+    }
+
+    private boolean isNew() {
+        return getPageParameters().get("id").isEmpty();
+    }
+
+    /** The id of the category to edit; an id that isn't a number is not found. */
+    private long categoryId() {
+        try {
+            return getPageParameters().get("id").toLong();
+        } catch (StringValueConversionException e) {
+            throw new AbortWithHttpErrorCodeException(NOT_FOUND);
+        }
+    }
+
+    private CategoryDetails load(long id) {
+        try {
+            var category = categoryService.getCategory(id);
+            return new CategoryDetails(category.name(), category.description());
+        } catch (ResourceNotFoundException e) {
+            throw new AbortWithHttpErrorCodeException(NOT_FOUND);
+        }
+    }
+
+    /** What the form edits. */
+    static class CategoryDetails implements Serializable {
+        @Nullable
+        String name;
+
+        @Nullable
+        String description;
+
+        CategoryDetails() {}
+
+        CategoryDetails(String name, @Nullable String description) {
+            this.name = name;
+            this.description = description;
         }
     }
 }

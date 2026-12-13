@@ -62,8 +62,15 @@ public abstract class HelpDeskPage extends SwAppLayout {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        add(new SwFeedbackPanel("feedback"));
-        add(new Label("title", this::title));
+        add(feedback(), heading());
+    }
+
+    private Component feedback() {
+        return new SwFeedbackPanel("feedback");
+    }
+
+    private Component heading() {
+        return new Label("title", this::title);
     }
 
     @Override

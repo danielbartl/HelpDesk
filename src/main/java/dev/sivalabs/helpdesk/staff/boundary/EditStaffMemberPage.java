@@ -1,20 +1,17 @@
 package dev.sivalabs.helpdesk.staff.boundary;
 
-import dev.jbaby.shadwick.Sw;
-import dev.jbaby.shadwick.behaviors.ButtonBehavior;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
 import dev.jbaby.shadwick.components.form.SwMultiCombobox;
-import dev.jbaby.shadwick.components.form.SwTelField;
-import dev.jbaby.shadwick.components.form.SwTextArea;
-import dev.jbaby.shadwick.components.form.SwTextField;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
-import dev.sivalabs.helpdesk.shell.boundary.CommandFields;
+import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
+import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
+import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
 import dev.sivalabs.helpdesk.staff.control.InvalidCategoryException;
 import dev.sivalabs.helpdesk.staff.control.StaffService;
 import dev.sivalabs.helpdesk.staff.control.UpdateStaffCmd;
@@ -25,12 +22,8 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-import org.apache.wicket.AttributeModifier;
-import org.apache.wicket.markup.html.form.Button;
+import org.apache.wicket.Component;
 import org.apache.wicket.markup.html.form.Form;
-import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.model.CompoundPropertyModel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
@@ -38,6 +31,7 @@ import org.apache.wicket.request.http.flow.AbortWithHttpErrorCodeException;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.apache.wicket.util.string.StringValueConversionException;
+import org.jspecify.annotations.Nullable;
 
 /**
  * `update-staff-member`, for ADMIN. The fields are named like {@link UpdateStaffCmd}'s components; the rules are the
@@ -52,18 +46,12 @@ public class EditStaffMemberPage extends HelpDeskPage {
     @SpringBean
     private CategoryAPI categoryAPI;
 
-    private final Changes changes;
+    private IModel<Changes> changes;
 
-    /** The categories the staff member handles now, inactive ones included (R3.4). */
-    private final List<Long> handledNow;
-
-    private final IModel<List<CategoryDto>> offeredCategories = LoadableDetachableModel.of(this::findOfferedCategories);
+    private IModel<List<CategoryDto>> offeredCategories;
 
     public EditStaffMemberPage(PageParameters parameters) {
         super(parameters);
-        var member = load(idOf(parameters));
-        changes = Changes.of(member);
-        handledNow = List.copyOf(member.categoryIds());
     }
 
     @Override
@@ -81,9 +69,86 @@ public class EditStaffMemberPage extends HelpDeskPage {
         return List.of(Crumb.HOME, new Crumb("Staff", "/admin/staff"));
     }
 
-    private static long idOf(PageParameters parameters) {
+    @Override
+    protected void onInitialize() {
+        super.onInitialize();
+        var member = load(staffMemberId());
+        changes = new CompoundPropertyModel<>(new Changes(member));
+        offeredCategories = offeredTo(List.copyOf(member.categoryIds()));
+        add(card(form(name(), email(), mobile(), permanentAddress(), categories(), cancel(), save())));
+    }
+
+    private Component card(Component form) {
+        return new SwCard("card").add(form);
+    }
+
+    private Component form(Component... fields) {
+        var form = new Form<>("form", changes) {
+            @Override
+            protected void onSubmit() {
+                save(this);
+            }
+        };
+        return form.add(new SwFormErrors("errors", form)).add(fields);
+    }
+
+    private Component name() {
+        return Fields.text("name", "Name");
+    }
+
+    private Component email() {
+        return Fields.email("email", "Email");
+    }
+
+    private Component mobile() {
+        return Fields.tel("mobile", "Mobile").setPlaceholder("e.g. 9876543210");
+    }
+
+    private Component permanentAddress() {
+        return Fields.textArea("permanentAddress", "Permanent address").setDescription("Optional.");
+    }
+
+    /** The categories offered, by id; an inactive one is labelled so, and an id not offered is rejected. */
+    private Component categories() {
+        return new SwMultiCombobox<Long>(
+                        "categoryIds",
+                        offeredCategories.map(categories ->
+                                categories.stream().map(CategoryDto::id).toList()))
+                .setChoiceId(String::valueOf)
+                .setDisplay(this::categoryLabel)
+                .setPlaceholder("Add a category")
+                .setEmpty("No categories found.")
+                .setAutoHighlight(true)
+                .setDescription("Tickets in these categories can be assigned to this staff member.")
+                .setLabel("Categories");
+    }
+
+    private Component cancel() {
+        return new CancelLink("cancel", StaffPage.class);
+    }
+
+    private Component save() {
+        return new SaveButton("save");
+    }
+
+    private void save(Form<?> form) {
         try {
-            return parameters.get("id").toLong();
+            staffService.updateStaffMember(changes.getObject().toCommand());
+            getSession().success("Staff member updated successfully");
+            setResponsePage(StaffPage.class);
+        } catch (ConstraintViolationException rejection) {
+            FieldErrors.show(form, rejection);
+        } catch (EmailAlreadyExistsException e) {
+            FieldErrors.show(form, "email", "A user with this email already exists");
+        } catch (InvalidCategoryException e) {
+            FieldErrors.show(form, "categoryIds", "Choose only active categories");
+        }
+    }
+
+    /** The id of the staff member to edit; an id that isn't a number is not found. */
+    private long staffMemberId() {
+        try {
+            return getPageParameters().get("id").toLong();
         } catch (StringValueConversionException e) {
             throw new AbortWithHttpErrorCodeException(NOT_FOUND);
         }
@@ -97,115 +162,49 @@ public class EditStaffMemberPage extends HelpDeskPage {
         }
     }
 
-    @Override
-    protected void onInitialize() {
-        super.onInitialize();
-        var card = new SwCard("card");
-        card.add(form());
-        add(card);
-    }
-
-    private Form<Changes> form() {
-        var form = new Form<>("form", new CompoundPropertyModel<>(changes)) {
-            @Override
-            protected void onSubmit() {
-                save(this);
-            }
-        };
-        form.add(new SwFormErrors("errors", form));
-        form.add(new SwTextField<String>("name", "Name").addToInput(AttributeModifier.replace("autocomplete", "off")));
-        form.add(CommandFields.email("email", "Email"));
-        form.add(new SwTelField("mobile", "Mobile")
-                .setPlaceholder("e.g. 9876543210")
-                .addToInput(AttributeModifier.replace("autocomplete", "off")));
-        form.add(new SwTextArea<String>("permanentAddress", "Permanent address")
-                .setDescription("Optional.")
-                .addToInput(AttributeModifier.replace("rows", "3")));
-        form.add(categories());
-        form.add(cancelLink(), saveButton());
-        return form;
-    }
-
-    private SwMultiCombobox<Long> categories() {
-        IModel<List<Long>> ids = offeredCategories.map(
-                categories -> categories.stream().map(CategoryDto::id).toList());
-        return new SwMultiCombobox<Long>("categoryIds", ids)
-                .setChoiceId(String::valueOf)
-                .setDisplay(this::categoryLabel)
-                .setPlaceholder("Add a category")
-                .setEmpty("No categories found.")
-                .setAutoHighlight(true)
-                .setDescription("Tickets in these categories can be assigned to this staff member.")
-                .setLabel("Categories");
-    }
-
-    /** Active categories, and the inactive ones the staff member already handles so that they are not dropped. */
-    private List<CategoryDto> findOfferedCategories() {
-        return categoryAPI.findAllCategories().stream()
-                .filter(category -> category.active() || handledNow.contains(category.id()))
-                .toList();
+    /**
+     * Active categories, and the inactive ones the staff member handled when the page opened, so that saving other
+     * changes doesn't drop them (R3.4).
+     */
+    private IModel<List<CategoryDto>> offeredTo(List<Long> handled) {
+        return LoadableDetachableModel.of(() -> categoryAPI.findAllCategories().stream()
+                .filter(category -> category.active() || handled.contains(category.id()))
+                .toList());
     }
 
     private String categoryLabel(Long id) {
-        Map<Long, CategoryDto> byId =
-                offeredCategories.getObject().stream().collect(Collectors.toMap(CategoryDto::id, c -> c));
-        var category = byId.get(id);
-        if (category == null) {
-            return "#" + id;
-        }
-        return category.active() ? category.name() : category.name() + " (inactive)";
-    }
-
-    private BookmarkablePageLink<Void> cancelLink() {
-        var link = new BookmarkablePageLink<Void>("cancel", StaffPage.class);
-        link.add(Sw.Behaviors.button(ButtonBehavior.Variant.OUTLINE));
-        return link;
-    }
-
-    private Button saveButton() {
-        var button = new Button("save");
-        button.add(Sw.Behaviors.button());
-        return button;
-    }
-
-    private void save(Form<Changes> form) {
-        try {
-            staffService.updateStaffMember(changes.toCommand());
-            getSession().success("Staff member updated successfully");
-            setResponsePage(StaffPage.class);
-        } catch (ConstraintViolationException rejection) {
-            FieldErrors.show(form, rejection);
-        } catch (EmailAlreadyExistsException e) {
-            FieldErrors.show(form, "email", "A user with this email already exists");
-        } catch (InvalidCategoryException e) {
-            FieldErrors.show(form, "categoryIds", "Choose only active categories");
-        }
-    }
-
-    @Override
-    protected void onDetach() {
-        offeredCategories.detach();
-        super.onDetach();
+        return offeredCategories.getObject().stream()
+                .filter(category -> category.id().equals(id))
+                .findFirst()
+                .map(category -> category.active() ? category.name() : category.name() + " (inactive)")
+                .orElse("#" + id);
     }
 
     /** What the form edits: the command's components, mutable. */
     static class Changes implements Serializable {
         Long id;
-        String name;
-        String email;
-        String mobile;
-        String permanentAddress;
-        List<Long> categoryIds = new ArrayList<>();
 
-        static Changes of(StaffMember member) {
-            var changes = new Changes();
-            changes.id = member.id();
-            changes.name = member.name();
-            changes.email = member.email();
-            changes.mobile = member.mobile();
-            changes.permanentAddress = member.permanentAddress();
-            changes.categoryIds = new ArrayList<>(member.categoryIds());
-            return changes;
+        @Nullable
+        String name;
+
+        @Nullable
+        String email;
+
+        @Nullable
+        String mobile;
+
+        @Nullable
+        String permanentAddress;
+
+        List<Long> categoryIds;
+
+        Changes(StaffMember member) {
+            id = member.id();
+            name = member.name();
+            email = member.email();
+            mobile = member.mobile();
+            permanentAddress = member.permanentAddress();
+            categoryIds = new ArrayList<>(member.categoryIds());
         }
 
         UpdateStaffCmd toCommand() {
