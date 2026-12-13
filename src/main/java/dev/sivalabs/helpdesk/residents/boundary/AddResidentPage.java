@@ -4,13 +4,12 @@ import dev.jbaby.shadwick.Sw;
 import dev.jbaby.shadwick.behaviors.ButtonBehavior;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
-import dev.jbaby.shadwick.components.form.SwEmailField;
-import dev.jbaby.shadwick.components.form.SwPasswordField;
 import dev.jbaby.shadwick.components.form.SwTelField;
 import dev.jbaby.shadwick.components.form.SwTextArea;
 import dev.jbaby.shadwick.components.form.SwTextField;
 import dev.sivalabs.helpdesk.residents.control.CreateResidentCmd;
 import dev.sivalabs.helpdesk.residents.control.ResidentService;
+import dev.sivalabs.helpdesk.shell.boundary.CommandFields;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
@@ -25,7 +24,6 @@ import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.model.CompoundPropertyModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.spring.injection.annot.SpringBean;
-import org.apache.wicket.validation.validator.EmailAddressValidator;
 
 /**
  * `add-resident`, for ADMIN. The fields are named like {@link CreateResidentCmd}'s components; the rules are the
@@ -74,8 +72,8 @@ public class AddResidentPage extends HelpDeskPage {
         };
         form.add(new SwFormErrors("errors", form));
         form.add(new SwTextField<String>("name", "Name").addToInput(AttributeModifier.replace("autocomplete", "off")));
-        form.add(email());
-        form.add(password());
+        form.add(CommandFields.email("email", "Email"));
+        form.add(CommandFields.newPassword("password", "Initial password"));
         form.add(new SwTextField<String>("flatNumber", "Flat number")
                 .setPlaceholder("e.g. A-101")
                 .addToInput(AttributeModifier.replace("autocomplete", "off")));
@@ -87,22 +85,6 @@ public class AddResidentPage extends HelpDeskPage {
                 .addToInput(AttributeModifier.replace("rows", "3")));
         form.add(cancelLink(), saveButton());
         return form;
-    }
-
-    private SwEmailField email() {
-        var field = new SwEmailField("email", "Email").addToInput(AttributeModifier.replace("autocomplete", "off"));
-        // the rule is the command's (R2.6), so all of the form's errors show at once
-        field.getInput().remove(EmailAddressValidator.getInstance());
-        return field;
-    }
-
-    private SwPasswordField password() {
-        var field = new SwPasswordField("password", "Initial password")
-                .setDescription("At least 8 characters.")
-                .addToInput(AttributeModifier.replace("autocomplete", "new-password"));
-        // the rule is the command's (R2.5), not the password field's own
-        field.getInput().setRequired(false);
-        return field;
     }
 
     private BookmarkablePageLink<Void> cancelLink() {

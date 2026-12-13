@@ -1,4 +1,4 @@
-package dev.sivalabs.helpdesk.staff;
+package dev.sivalabs.helpdesk.staff.boundary;
 
 import java.time.Instant;
 import java.util.Set;

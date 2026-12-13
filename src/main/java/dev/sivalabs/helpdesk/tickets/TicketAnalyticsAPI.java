@@ -1,7 +1,7 @@
 package dev.sivalabs.helpdesk.tickets;
 
 import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.staff.StaffAPI;
+import dev.sivalabs.helpdesk.staff.boundary.StaffAPI;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;

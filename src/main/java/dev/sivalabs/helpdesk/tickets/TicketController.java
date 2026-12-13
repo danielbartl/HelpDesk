@@ -1,8 +1,8 @@
 package dev.sivalabs.helpdesk.tickets;
 
 import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.staff.StaffAPI;
-import dev.sivalabs.helpdesk.staff.StaffDto;
+import dev.sivalabs.helpdesk.staff.boundary.StaffAPI;
+import dev.sivalabs.helpdesk.staff.boundary.StaffDto;
 import dev.sivalabs.helpdesk.users.AccessPolicy;
 import dev.sivalabs.helpdesk.users.AuthUtils;
 import dev.sivalabs.helpdesk.users.UserAPI;

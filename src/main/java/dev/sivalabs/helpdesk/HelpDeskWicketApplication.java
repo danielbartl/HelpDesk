@@ -6,6 +6,9 @@ import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryFormPage;
 import dev.sivalabs.helpdesk.residents.boundary.AddResidentPage;
 import dev.sivalabs.helpdesk.residents.boundary.ResidentsPage;
+import dev.sivalabs.helpdesk.staff.boundary.AddStaffMemberPage;
+import dev.sivalabs.helpdesk.staff.boundary.EditStaffMemberPage;
+import dev.sivalabs.helpdesk.staff.boundary.StaffPage;
 import org.apache.wicket.Page;
 import org.apache.wicket.RuntimeConfigurationType;
 import org.apache.wicket.csp.CSPDirective;
@@ -25,7 +28,13 @@ public class HelpDeskWicketApplication extends WebApplication {
 
     /** The paths Wicket serves; {@link WicketConfig} maps the filter to them. */
     static final String[] PATHS = {
-        "/admin/categories", "/admin/categories/*", "/admin/residents", "/admin/residents/*", "/wicket/*"
+        "/admin/categories",
+        "/admin/categories/*",
+        "/admin/residents",
+        "/admin/residents/*",
+        "/admin/staff",
+        "/admin/staff/*",
+        "/wicket/*"
     };
 
     private final ApplicationContext applicationContext;
@@ -76,5 +85,8 @@ public class HelpDeskWicketApplication extends WebApplication {
         mountPage("/admin/categories/${id}/edit", CategoryFormPage.class);
         mountPage("/admin/residents", ResidentsPage.class);
         mountPage("/admin/residents/new", AddResidentPage.class);
+        mountPage("/admin/staff", StaffPage.class);
+        mountPage("/admin/staff/new", AddStaffMemberPage.class);
+        mountPage("/admin/staff/${id}/edit", EditStaffMemberPage.class);
     }
 }

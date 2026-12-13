@@ -12,6 +12,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import dev.sivalabs.helpdesk.BaseIT;
 import dev.sivalabs.helpdesk.shared.email.EmailAPI;
+import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
 import dev.sivalabs.helpdesk.users.Role;
 import dev.sivalabs.helpdesk.users.SecurityUser;
 import java.time.Duration;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
@@ -44,6 +46,20 @@ class TicketNotificationTests extends BaseIT {
 
     void sql(String statement, Object... args) {
         tx.executeWithoutResult(s -> jdbcTemplate.update(statement, args));
+    }
+
+    @Autowired
+    ApplicationEventPublisher events;
+
+    /**
+     * Deactivates the staff member as the staff slice does it, in one transaction: the account becomes inactive and
+     * {@link StaffDeactivatedEvent} is published. The staff slice's own tests cover when it publishes the event.
+     */
+    void deactivate(long staffId) {
+        tx.executeWithoutResult(s -> {
+            jdbcTemplate.update("update users set active = false where id = ?", staffId);
+            events.publishEvent(new StaffDeactivatedEvent(staffId));
+        });
     }
 
     @BeforeEach
@@ -194,11 +210,7 @@ class TicketNotificationTests extends BaseIT {
 
     @Test
     void deactivatingTheAssigneeEmailsAboutTheHandover() {
-        mvc.post()
-                .uri("/admin/staff/{id}/deactivate", 901)
-                .with(user(ADMIN))
-                .with(csrf())
-                .exchange();
+        deactivate(901);
 
         var sent = awaitEmail("Ticket #1 assigned");
         assertThat(sent.to()).contains("priya@example.com", "anita@example.com");

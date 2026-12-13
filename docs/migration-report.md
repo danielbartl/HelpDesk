@@ -3,7 +3,7 @@
 Features, improvements and bugs found while porting the HelpDesk UI, for the libraries they belong to. Each entry
 says what happened in HelpDesk and what would fix it. Kept up to date slice by slice.
 
-**Status:** `categories` (spike) and `residents` ported. Next: staff → tickets → analytics → assistant → home, login,
+**Status:** `categories` (spike), `residents` and `staff` ported. Next: tickets → analytics → assistant → home, login,
 error pages; then remove the Thymeleaf UI, Shadleaf and htmx.
 
 Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.3.0, wicket-testkit 0.4.0,
@@ -47,6 +47,13 @@ dependencies only boundary → control → entity. Notes for the docs:
   A "package-private entities" rule has to exempt `entity` packages.
 - `control` returning a record the boundary also exposes creates a package cycle; `control` returns an
   entity-level record (`Category`) and the boundary maps it to its API record (`CategoryDto`).
+- Events (staff): `control` publishes the event, so it can't live in `boundary` without breaking the direction.
+  `StaffDeactivatedEvent` lives in `entity` (in BCE an event is data) and is exposed on its own with a type-level
+  `@NamedInterface("events")`; the rest of `entity` stays hidden. The skill's "events go in the base package" needs
+  the BCE counterpart.
+- Tests of a listening slice: the ArchUnit "services only from their own module" rule also covers test code, so the
+  tickets tests can't drive the staff use case. They publish `StaffDeactivatedEvent` the way staff does (account
+  inactive, event, one transaction); staff's own tests prove when it publishes. Worth a recipe in `testing.md`.
 
 ### F5 — Spring Security beside Wicket (improvement)
 Wicket forms carry no Spring Security CSRF token, so Spring's CSRF filter rejects them. HelpDesk exempts the Wicket
@@ -67,6 +74,20 @@ would take `/` from Spring MVC. The shell links to pages by URL during the migra
 - The skill points to `wicket-oat` for the page UI; mention Shadwick.
 - `SpecTraceabilityTests` worked unchanged with BCE subpackages and with `@ParameterizedTest` + `@DisplayName("Rn.m — …")`.
 
+### F8 — Restored pages fail under Spring Boot DevTools (bug, likely in the starter too)
+With DevTools on (HelpDesk's default for `spring-boot:run`), any request that makes Wicket restore a page from the
+page store answered 500: `ClassCastException: cannot assign instance of …WicketProxy_AccessPolicy to field
+HelpDeskPage.accessPolicy of type AccessPolicy`. Found with the staff list's Deactivate button; every page is
+affected, since the field is in `HelpDeskPage`. Wicket's jars sit in the base class loader, the application's
+classes in DevTools' restart class loader. Wicket's `JavaSerializer` resolves classes through `ObjectInputStream`'s
+default first (W2), which finds the application's classes in the base class loader as well, while the `@SpringBean`
+proxy is rebuilt for the restart class loader's type. A custom `IClassResolver` doesn't help (tried). The fix is
+`META-INF/spring-devtools.properties` with `restart.include` for the Wicket and Shadwick jars, so that Wicket loads
+where the application does; a DevTools restart still works. No test catches it: `WicketTester` keeps pages in memory
+and tests run without DevTools.
+**Suggestion:** `wicket-spring-boot-starter` ships that `spring-devtools.properties` (with a pattern libraries like
+Shadwick and Wicket Oat can extend, or one entry each), and the setup docs mention it.
+
 ## Shadwick
 
 ### S1 — Sidebar entries for URLs (feature)
@@ -80,7 +101,7 @@ The same would help `SwUserMenu.addLink`.
 ### S2 — Spring Boot recipe (docs)
 The installation guide says a Wicket filter setup is needed but shows none. A Spring Boot recipe would have saved
 the most time: `FilterRegistrationBean<WicketFilter>`, `SpringComponentInjector`, Objenesis (F2), unique filter name
-(F3), Spring Security (F5).
+(F3), Spring Security (F5), DevTools (F8: Shadwick's own jar must be in the restart class loader too).
 
 ### S3 — Themes with web fonts and the CSP (docs)
 The HelpDesk themes (`static/css/themes/*.css`, shadcn tokens) dropped in unchanged as Shadwick themes via a
@@ -108,7 +129,9 @@ were reported one submit later; Spring MVC showed all of them at once. HelpDesk 
 Worked well and needs nothing: field labels feed Wicket's `${label}` messages ("Name is required"),
 `SwFeedbackPanel` shows session messages after a redirect, `SwFormErrors`, `SwEmptyState`, `SwBadge`, the sign-out
 with Spring Security. For residents also `SwTelField`, `SwTextArea` with a description, `setPlaceholder`, and
-`addToInput` for `autocomplete`.
+`addToInput` for `autocomplete`. For staff `SwMultiCombobox<Long>` with `setChoiceId`/`setDisplay`: the edit form
+offers the active categories plus the inactive ones already handled, labelled "(inactive)", and an id outside the
+offered choices is rejected before the use case runs.
 
 ## wicket-testkit
 
@@ -135,6 +158,11 @@ coordinates.
 Worked well: `byLabel` finds Shadwick fields by their label, `inRowOf` finds a row's form by its record,
 `assertRows` reads Shadwick badges, `assertFeedbackOn` and `assertSuccess` (session message after a redirect).
 
+### T5 — Typed lookup by label (feature, staff)
+`page.one(byLabel("Categories"))` is typed `FormComponent<?>`, so reading a `ListMultipleChoice`'s choices needs a
+cast. **Suggestion:** `byLabel(String, Class<C>)` or `one(locator, Class<C>)`. `chooseMultiple` and
+`inRowOf(model object)` worked well for the category picker and the per-row Deactivate/Activate forms.
+
 ## Upstream: Apache Wicket
 
 ### W1 — `MockHttpServletRequest` header names are case-sensitive (bug)
@@ -142,12 +170,18 @@ Worked well: `byLabel` finds Shadwick fields by their label, `inRowOf` finds a r
 that sets `Sec-Fetch-Site` is not seen by `FetchMetadataResourceIsolationPolicy`, which reads `sec-fetch-site`.
 HelpDesk sets the header in lower case.
 
+### W2 — `JavaSerializer` resolves classes before asking the application's class resolver (improvement)
+`JavaSerializer.ClassResolverObjectInputStream.resolveClass` calls `ObjectInputStream.resolveClass` (the latest
+user-defined loader, i.e. Wicket's own) first and the application's `IClassResolver` only on
+`ClassNotFoundException`, while `LazyInitProxyFactory.ProxyReplacement` uses the `IClassResolver` directly. When a
+class is visible in both loaders, a restored page mixes them (F8). Asking the `IClassResolver` first would make the
+setting authoritative.
+
 ## HelpDesk: temporary state to clean up
 
 - The Wicket paths in `HelpDeskWicketApplication.PATHS` grow with each ported slice (the Spring CSRF exemption is
   derived from them by `WicketConfig.wicketRequests()`); at the end they become `/*`.
-- `FieldErrors` (shell) and the removed field rules in `AddResidentPage` exist because of S5; the staff forms will
-  need the same.
+- `FieldErrors` and `CommandFields` (shell) exist because of S5.
 - `shell` has no requirements yet: write REQ-008 ("Application shell") as its spec once the Thymeleaf layout is gone.
 - `NavigationTarget` exists only because of S1.
 - `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts

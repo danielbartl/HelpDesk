@@ -1,15 +1,16 @@
 package dev.sivalabs.helpdesk.tickets;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import dev.sivalabs.helpdesk.BaseIT;
+import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
 import dev.sivalabs.helpdesk.users.Role;
 import dev.sivalabs.helpdesk.users.SecurityUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -60,14 +61,18 @@ class DeactivationHandlingTests extends BaseIT {
         return jdbcTemplate.queryForObject("select assigned_to from tickets where id = ?", Long.class, id);
     }
 
+    @Autowired
+    ApplicationEventPublisher events;
+
+    /**
+     * Deactivates the staff member as the staff slice does it, in one transaction: the account becomes inactive and
+     * {@link StaffDeactivatedEvent} is published. The staff slice's own tests cover when it publishes the event.
+     */
     void deactivate(long staffId) {
-        assertThat(mvc.post()
-                        .uri("/admin/staff/{id}/deactivate", staffId)
-                        .with(user(ADMIN))
-                        .with(csrf()))
-                .hasStatus3xxRedirection()
-                .flash()
-                .containsEntry("successMessage", "Staff member deactivated; their open tickets were reassigned");
+        tx.executeWithoutResult(s -> {
+            jdbcTemplate.update("update users set active = false where id = ?", staffId);
+            events.publishEvent(new StaffDeactivatedEvent(staffId));
+        });
     }
 
     @Test
@@ -105,20 +110,6 @@ class DeactivationHandlingTests extends BaseIT {
 
         assertThat(assignee(1)).isEqualTo(901L);
         assertThat(assignee(2)).isEqualTo(901L);
-    }
-
-    @Test
-    void deactivatingAnInactiveStaffMemberAgainShouldChangeNothing() {
-        sql("update users set active = false where id = 903");
-        ticket(1, "OPEN", 2, 903L); // e.g. assigned by hand before
-
-        mvc.post()
-                .uri("/admin/staff/{id}/deactivate", 903)
-                .with(user(ADMIN))
-                .with(csrf())
-                .exchange();
-
-        assertThat(assignee(1)).isEqualTo(903L);
     }
 
     @Test

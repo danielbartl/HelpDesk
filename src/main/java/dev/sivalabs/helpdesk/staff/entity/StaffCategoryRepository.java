@@ -1,4 +1,4 @@
-package dev.sivalabs.helpdesk.staff;
+package dev.sivalabs.helpdesk.staff.entity;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -11,15 +11,15 @@ import org.springframework.stereotype.Repository;
 
 /** The categories each staff member handles (staff_categories). */
 @Repository
-class StaffCategoryRepository {
+public class StaffCategoryRepository {
     private final JdbcClient jdbcClient;
 
-    StaffCategoryRepository(JdbcClient jdbcClient) {
+    public StaffCategoryRepository(JdbcClient jdbcClient) {
         this.jdbcClient = jdbcClient;
     }
 
     /** Category ids by staff id; staff without categories are left out. */
-    Map<Long, Set<Long>> findCategoryIds(Collection<Long> staffIds) {
+    public Map<Long, Set<Long>> findCategoryIds(Collection<Long> staffIds) {
         if (staffIds.isEmpty()) {
             return Map.of();
         }
@@ -34,7 +34,7 @@ class StaffCategoryRepository {
     }
 
     /** Ids of staff who handle the category, active or not, in ascending order. */
-    List<Long> findStaffIdsByCategoryId(Long categoryId) {
+    public List<Long> findStaffIdsByCategoryId(Long categoryId) {
         return jdbcClient
                 .sql("select user_id from staff_categories where category_id = :categoryId order by user_id")
                 .param("categoryId", categoryId)
@@ -42,7 +42,7 @@ class StaffCategoryRepository {
                 .list();
     }
 
-    void replaceCategoryIds(Long staffId, Set<Long> categoryIds) {
+    public void replaceCategoryIds(Long staffId, Set<Long> categoryIds) {
         jdbcClient
                 .sql("delete from staff_categories where user_id = :id")
                 .param("id", staffId)

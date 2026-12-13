@@ -1,4 +1,4 @@
-package dev.sivalabs.helpdesk.staff;
+package dev.sivalabs.helpdesk.staff.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,7 +9,7 @@ import jakarta.persistence.Version;
 /** Staff-only details; shares its primary key with the user. */
 @Entity
 @Table(name = "staff_profiles")
-class StaffProfileEntity {
+public class StaffProfileEntity {
 
     @Id
     @Column(name = "user_id")
@@ -26,7 +26,7 @@ class StaffProfileEntity {
 
     protected StaffProfileEntity() {}
 
-    StaffProfileEntity(Long userId, String mobile, String permanentAddress) {
+    public StaffProfileEntity(Long userId, String mobile, String permanentAddress) {
         this.userId = userId;
         this.mobile = mobile;
         this.permanentAddress = permanentAddress;

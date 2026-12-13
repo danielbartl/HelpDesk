@@ -1,12 +1,18 @@
-package dev.sivalabs.helpdesk.staff;
+package dev.sivalabs.helpdesk.staff.control;
 
 import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
+import dev.sivalabs.helpdesk.staff.entity.StaffCategoryRepository;
+import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
+import dev.sivalabs.helpdesk.staff.entity.StaffMember;
+import dev.sivalabs.helpdesk.staff.entity.StaffProfileEntity;
+import dev.sivalabs.helpdesk.staff.entity.StaffProfileRepository;
 import dev.sivalabs.helpdesk.users.CreateUserCmd;
 import dev.sivalabs.helpdesk.users.ProfileFields;
 import dev.sivalabs.helpdesk.users.Role;
 import dev.sivalabs.helpdesk.users.UserAPI;
 import dev.sivalabs.helpdesk.users.UserDto;
+import jakarta.validation.Valid;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,11 +22,20 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+/**
+ * The slice's use cases; the changes are for ADMIN only. A command that breaks its rules is rejected with a
+ * {@link jakarta.validation.ConstraintViolationException}, an email in use with
+ * {@link dev.sivalabs.helpdesk.users.EmailAlreadyExistsException}, an unknown staff member with
+ * {@link ResourceNotFoundException}.
+ */
 @Service
-class StaffService {
+@Validated
+public class StaffService {
     private static final Logger LOG = LoggerFactory.getLogger(StaffService.class);
 
     private final UserAPI userAPI;
@@ -44,21 +59,21 @@ class StaffService {
 
     /** Every staff member, active or not, ordered by name. */
     @Transactional(readOnly = true)
-    public List<StaffDto> findStaffMembers() {
+    public List<StaffMember> findStaffMembers() {
         var users = userAPI.findUsersByRole(Role.ROLE_STAFF);
         var ids = users.stream().map(UserDto::id).toList();
         var profiles = staffProfileRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(StaffProfileEntity::getUserId, Function.identity()));
         var categories = staffCategoryRepository.findCategoryIds(ids);
-        return users.stream().map(u -> toStaffDto(u, profiles, categories)).toList();
+        return users.stream().map(u -> toStaffMember(u, profiles, categories)).toList();
     }
 
     @Transactional(readOnly = true)
-    public StaffDto getStaffMember(Long id) {
+    public StaffMember getStaffMember(Long id) {
         var user = loadStaff(id);
         var profiles =
                 staffProfileRepository.findById(id).map(p -> Map.of(id, p)).orElse(Map.of());
-        return toStaffDto(user, profiles, staffCategoryRepository.findCategoryIds(List.of(id)));
+        return toStaffMember(user, profiles, staffCategoryRepository.findCategoryIds(List.of(id)));
     }
 
     /** Ids of active staff members who handle the category, in ascending order. */
@@ -76,7 +91,8 @@ class StaffService {
     }
 
     @Transactional
-    public void createStaffMember(CreateStaffCmd cmd) {
+    @PreAuthorize("@accessPolicy.canManageUsers(principal)")
+    public void createStaffMember(@Valid CreateStaffCmd cmd) {
         var id = userAPI.createUser(new CreateUserCmd(cmd.name(), cmd.email(), cmd.password(), Role.ROLE_STAFF));
         staffProfileRepository.save(new StaffProfileEntity(
                 id, ProfileFields.clean(cmd.mobile()), ProfileFields.clean(cmd.permanentAddress())));
@@ -87,7 +103,8 @@ class StaffService {
      * already assigned categories that were deactivated since may be kept.
      */
     @Transactional
-    public void updateStaffMember(UpdateStaffCmd cmd) {
+    @PreAuthorize("@accessPolicy.canManageUsers(principal)")
+    public void updateStaffMember(@Valid UpdateStaffCmd cmd) {
         loadStaff(cmd.id());
         var assigned =
                 staffCategoryRepository.findCategoryIds(List.of(cmd.id())).getOrDefault(cmd.id(), Set.of());
@@ -113,6 +130,7 @@ class StaffService {
 
     /** Deactivating an active staff member publishes {@link StaffDeactivatedEvent}. */
     @Transactional
+    @PreAuthorize("@accessPolicy.canManageUsers(principal)")
     public void setStaffActive(Long id, boolean active) {
         var staff = loadStaff(id);
         var deactivating = staff.active() && !active;
@@ -129,10 +147,10 @@ class StaffService {
                 .orElseThrow(() -> new ResourceNotFoundException("Staff member " + id + " not found"));
     }
 
-    private static StaffDto toStaffDto(
+    private static StaffMember toStaffMember(
             UserDto user, Map<Long, StaffProfileEntity> profiles, Map<Long, Set<Long>> categories) {
         var profile = profiles.get(user.id());
-        return new StaffDto(
+        return new StaffMember(
                 user.id(),
                 user.name(),
                 user.email(),
