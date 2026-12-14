@@ -93,7 +93,7 @@ class AssistantPageTests extends BaseIT {
 
         // then
         tester.assertContains("Test answer to: When is the swimming pool open?");
-        tester.assertContains("Sources:");
+        tester.assertContains("Sources");
         tester.assertContains("Amenities - Swimming pool");
     }
 

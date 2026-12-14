@@ -7,7 +7,7 @@ says what happened in HelpDesk and what would fix it. Kept up to date slice by s
 `assistant`, and `home` and `shell` (landing, home, sign-in and error pages). Shadleaf, htmx and the Thymeleaf
 layouts are gone; Thymeleaf renders only the emails.
 
-Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.3.0, wicket-testkit 0.4.0,
+Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.4.0-SNAPSHOT (was 0.3.0), wicket-testkit 0.4.0,
 fullstack4j skill (starters 0.7.0 not used), JDK 25.
 
 ## fullstack4j
@@ -132,6 +132,17 @@ to the components that use them, so pages need no `onDetach` (an `onDetach` touc
 **Suggestion:** show this shape in the skill's page example (`layout.md`), so generated pages start readable.
 
 ## Shadwick
+
+**Status (2026-12-14):** Shadwick 0.4.0-SNAPSHOT (`92b1e03`, items B1–D3 of its roadmap) closes S1, S3, S5, S6,
+S8, S10, S11, S13 and S15, renames the data table's `clear` link (S7) and documents S9; S2 became its Spring Boot
+guide. HelpDesk is on 0.4.0-SNAPSHOT and its workarounds are gone: `ShadwickTexts` and its loader (the wording is in
+`HelpDeskWicketApplication.properties`), `NavigationTarget` and the `newMenuLink` override (HelpDesk keeps
+`isCurrentPage` so a page below an entry, such as a ticket, marks it), the `newInput` override in `Fields.select`
+(`setPlaceholder`), the rule removal in `Fields.email`/`newPassword` (`setAddressValidation(false)`,
+`setRequired(false)`), `AnalyticsPage` writing `days=30` (`setDefault`), the inner input's `Required` in
+`AssistantPage` (`setRequired(true)`, worded by `SwMessageInput.required`), the source badges (`MessageSource.of`)
+and the scoped `clear` locator in `TicketsPageTests`. `FieldErrors` stays: Shadwick shows it as a recipe, not an API.
+Moving found S16.
 
 ### S1 — Sidebar entries for URLs (feature)
 `MenuItem` and `SwSidebar` only take page classes. HelpDesk's sidebar must also link to Spring MVC pages during
@@ -275,6 +286,15 @@ reads `app.skin` (`APP_SKIN`, default `vega`) and passes it on.
 **Suggestion:** a "Coming from Shadleaf" page: the `sw-` prefix on every class (unchanged attributes and tokens), the
 skin setting, and that a theme's tokens carry over as they are.
 
+### S16 — 0.4.0's message box ignores the 0.3.0 workaround's wording (changelog, assistant)
+0.4.0 words a blank message in `SwMessageInput` with its own key, `SwMessageInput.required`, even when the
+application made the inner input required itself, the 0.3.0 workaround. HelpDesk's `Required=Type a question` was
+then silently replaced by "Write a message first." (caught by `AssistantPageTests`, R1.5). The changelog lists this
+under neither Changed nor the removable workarounds.
+
+**Suggestion:** a line under Changed: an application that made `getBox().getInput()` required words the message
+with `SwMessageInput.required` now, or calls `setRequired(true)`.
+
 ## wicket-testkit
 
 ### T1 — Form submits refused by Wicket's resource isolation (feature)
@@ -336,8 +356,7 @@ setting authoritative.
 - The Wicket paths in `HelpDeskWicketApplication.PATHS` stay an explicit list rather than `/*`: the Spring CSRF
   exemption is derived from them (`WicketConfig.wicketRequests()`), and with `/*` it would cover Spring Security's
   `/logout` too.
-- `FieldErrors` and the email and password factories in `Fields` (shell) exist because of S5.
-- `NavigationTarget` exists only because of S1.
+- HelpDesk depends on Shadwick 0.4.0-SNAPSHOT: move to 0.4.0 once it is released.
 - `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts
   BCE `entity` packages.
 - The tests outside the ported pages (`AccessPolicyTests`, `AuthorizationTests`, `KnowledgeBaseTests`,

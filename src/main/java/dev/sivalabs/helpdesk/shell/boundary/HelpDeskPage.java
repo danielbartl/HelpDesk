@@ -15,7 +15,6 @@ import org.apache.wicket.Component;
 import org.apache.wicket.markup.head.CssHeaderItem;
 import org.apache.wicket.markup.head.IHeaderResponse;
 import org.apache.wicket.markup.html.basic.Label;
-import org.apache.wicket.markup.html.link.AbstractLink;
 import org.apache.wicket.markup.html.link.ExternalLink;
 import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.IModel;
@@ -150,23 +149,17 @@ public abstract class HelpDeskPage extends SwAppLayout {
         }
     }
 
+    /** A link to another slice's page by its path, so the shell doesn't depend on the slices' page classes. */
     private static MenuItem entry(String label, String path, String icon) {
-        return MenuItem.of(label, NavigationTarget.class, new PageParameters().set("path", path))
-                .withIcon(icon);
+        return MenuItem.of(label, path).withIcon(icon);
     }
 
-    private static String pathOf(MenuItem item) {
-        return item.parameters().get("path").toString();
-    }
-
-    @Override
-    protected AbstractLink newMenuLink(String id, MenuItem item) {
-        return new ExternalLink(id, url(pathOf(item)));
-    }
-
+    /** The entry the page belongs to, also for the pages below it, such as a ticket under All Tickets. */
     @Override
     protected boolean isCurrentPage(MenuItem item) {
-        return item.pageClass() == NavigationTarget.class && pathOf(item).equals(navigationPath());
+        return item.isLink()
+                && item.url() != null
+                && navigationPath().equals(item.url().getObject());
     }
 
     @Override

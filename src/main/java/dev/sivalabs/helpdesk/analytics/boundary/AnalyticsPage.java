@@ -70,8 +70,6 @@ public class AnalyticsPage extends HelpDeskPage {
             throw new AccessDeniedException("Only administrators can view analytics");
         }
         period = Period.ofDays(getPageParameters().get(DAYS).toOptionalString());
-        // the period filter takes a missing or unknown period for its first one, 7 days, so name the default
-        getPageParameters().set(DAYS, period.days());
         dashboard = LoadableDetachableModel.of(() -> analyticsService.dashboard(period));
         add(
                 range(),
@@ -99,6 +97,7 @@ public class AnalyticsPage extends HelpDeskPage {
         return new SwLinkFilter<Period>("period", Model.ofList(List.of(Period.values())), DAYS)
                 .setChoiceRenderer(
                         new LambdaChoiceRenderer<>(p -> "Last " + p.days() + " days", p -> String.valueOf(p.days())))
+                .setDefault(Period.DEFAULT)
                 .setLabel("Period");
     }
 

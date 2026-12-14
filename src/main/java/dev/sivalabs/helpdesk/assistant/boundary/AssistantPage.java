@@ -1,11 +1,10 @@
 package dev.sivalabs.helpdesk.assistant.boundary;
 
 import dev.jbaby.shadwick.Sw;
-import dev.jbaby.shadwick.behaviors.BadgeBehavior;
 import dev.jbaby.shadwick.behaviors.ButtonBehavior;
 import dev.jbaby.shadwick.behaviors.MessageBehavior;
 import dev.jbaby.shadwick.behaviors.MessageListBehavior;
-import dev.jbaby.shadwick.components.SwBadge;
+import dev.jbaby.shadwick.components.MessageSource;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwDescriptionList;
 import dev.jbaby.shadwick.components.SwEmptyState;
@@ -125,21 +124,21 @@ public class AssistantPage extends HelpDeskPage {
                 .setMine(ChatTurn::isUser)
                 .setVariant(turn -> turn.error() ? MessageBehavior.Variant.ERROR : MessageBehavior.Variant.DEFAULT)
                 .setRowKey(ChatTurn::id)
-                .setActions(this::extras)
+                .setSources(
+                        turn -> turn.sources().stream().map(MessageSource::of).toList())
+                .setActions(this::drafts)
                 .setPending(() -> conversation().isAnswering());
     }
 
-    /** What an answer brings besides its text: the tickets it drafted and the sections it drew on. */
-    private Component extras(String id, IModel<ChatTurn> turn) {
+    /** The tickets an answer drafted, below the sections it drew on. */
+    private Component drafts(String id, IModel<ChatTurn> turn) {
         var drafts = turn.map(ChatTurn::drafts);
-        var sources = turn.map(ChatTurn::sources);
-        return new Fragment(id, "extras", this)
-                .add(drafts(drafts), sources(sources))
-                .add(new VisibleWhen(
-                        turn.map(t -> !t.drafts().isEmpty() || !t.sources().isEmpty())));
+        return new Fragment(id, "drafts", this)
+                .add(draft(drafts))
+                .add(new VisibleWhen(drafts.map(all -> !all.isEmpty())));
     }
 
-    private Component drafts(IModel<List<TicketDraft>> drafts) {
+    private Component draft(IModel<List<TicketDraft>> drafts) {
         return new ListView<>("draft", drafts) {
             @Override
             protected void populateItem(ListItem<TicketDraft> row) {
@@ -183,28 +182,16 @@ public class AssistantPage extends HelpDeskPage {
                 .add(Sw.Behaviors.button(ButtonBehavior.Variant.SECONDARY).setSize(ButtonBehavior.Size.SMALL));
     }
 
-    private Component sources(IModel<List<String>> sources) {
-        return new WebMarkupContainer("sources")
-                .add(new ListView<>("source", sources) {
-                    @Override
-                    protected void populateItem(ListItem<String> item) {
-                        item.add(new SwBadge("badge", item.getModel()).setVariant(BadgeBehavior.Variant.OUTLINE));
-                    }
-                })
-                .add(new VisibleWhen(sources.map(all -> !all.isEmpty())));
-    }
-
     /** The box for the question; sending it shows the question, the pending answer and the new state again. */
     private Component question(Component... updates) {
-        var question = new SwMessageInput("question", text -> assistantService.ask(conversation(), text, principal()))
+        // the use case's rules again, checked here so that a refused question stays in the box; worded as the use case
+        // words them (AssistantPage.properties)
+        return new SwMessageInput("question", text -> assistantService.ask(conversation(), text, principal()))
                 .setLabel("Your question")
                 .setPlaceholder("Ask about rules, amenities, maintenance...")
                 .setMaxLength(AssistantService.MAX_QUESTION_LENGTH)
+                .setRequired(true)
                 .setUpdates(updates);
-        // the use case's rules again, checked here so that a refused question stays in the box (Shadwick S10); the
-        // box itself would drop a blank message silently, required it says "Type a question" (AssistantPage.properties)
-        question.getBox().getInput().setRequired(true);
-        return question;
     }
 
     private @Nullable Long ticketOf(TicketDraft draft) {

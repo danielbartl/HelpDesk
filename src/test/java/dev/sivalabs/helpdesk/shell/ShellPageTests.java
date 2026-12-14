@@ -131,7 +131,7 @@ class ShellPageTests extends BaseIT {
                 .contains("<h1>Categories</h1>")
                 .containsPattern("class=\"sw-breadcrumb-link\"><span>Home</span>")
                 .contains("<span class=\"sw-breadcrumb-page\" aria-current=\"page\">Categories</span>")
-                .containsPattern("href=\"[./]*admin/categories\" aria-current=\"page\"");
+                .containsPattern("href=\"[^\"]*/admin/categories\" aria-current=\"page\"");
     }
 
     @Test

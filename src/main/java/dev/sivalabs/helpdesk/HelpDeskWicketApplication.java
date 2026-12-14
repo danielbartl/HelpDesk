@@ -32,7 +32,6 @@ import org.apache.wicket.protocol.http.ResourceIsolationRequestCycleListener;
 import org.apache.wicket.protocol.http.WebApplication;
 import org.apache.wicket.request.Url;
 import org.apache.wicket.request.resource.UrlResourceReference;
-import org.apache.wicket.resource.loader.ClassStringResourceLoader;
 import org.apache.wicket.spring.injection.annot.SpringComponentInjector;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationContext;
@@ -106,10 +105,6 @@ public class HelpDeskWicketApplication extends WebApplication {
                 .blocking()
                 .add(CSPDirective.STYLE_SRC, "https://fonts.googleapis.com")
                 .add(CSPDirective.FONT_SRC, "https://fonts.gstatic.com");
-
-        // HelpDesk's wording of Shadwick's texts: a component's own properties come before the application's, so
-        // these are looked up first (see ShadwickTexts.properties)
-        getResourceSettings().getStringResourceLoaders().addFirst(new ClassStringResourceLoader(ShadwickTexts.class));
 
         var shadwick = Shadwick.install(this).setSkin(skin);
         if (theme != null && !theme.isBlank()) {

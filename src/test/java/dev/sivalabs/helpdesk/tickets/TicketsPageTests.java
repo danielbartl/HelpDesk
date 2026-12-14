@@ -155,9 +155,7 @@ class TicketsPageTests extends BaseIT {
         // then
         tester.assertRenderedPage(AllTicketsPage.class);
         assertThat(tester.getLastResponseAsString()).contains(">No power<").doesNotContain(">Leak<");
-        page.assertVisible(locate(Component.class)
-                .withId("clear")
-                .inside(locate(Form.class).withId("filters")));
+        page.assertVisible(locate(Component.class).withId("clear"));
     }
 
     @Test

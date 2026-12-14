@@ -42,7 +42,7 @@ Thymeleaf remains only for the emails (`templates/email`).
   `SignedIn` (the principal, for use cases that take it; the user's name), `CsrfFields` (Spring's token, for forms
   that post to Spring Security). Move something there when a second page needs it.
 - **Error pages are Shadwick's** (`/errors/403`, `/404`, `/500`), shown by the servlet container; HelpDesk words
-  Shadwick's texts in `ShadwickTexts.properties`, which is read before a component's own properties.
+  Shadwick's texts in `HelpDeskWicketApplication.properties`, which Shadwick reads before its own.
 - **Refusals and missing records are exceptions**: a page throws `AccessDeniedException` when the user may not open
   it, and lets the use case's `ResourceNotFoundException` through; `HelpDeskExceptionMapper` answers 403 and 404.
 - Page tests use wicket-testkit with `BrowserLikeWicketTester` and locate by label or `wicket:id`, so keep ids stable.
