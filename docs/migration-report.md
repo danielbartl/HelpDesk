@@ -145,6 +145,8 @@ The same would help `SwUserMenu.addLink`.
 The installation guide says a Wicket filter setup is needed but shows none. A Spring Boot recipe would have saved
 the most time: `FilterRegistrationBean<WicketFilter>`, `SpringComponentInjector`, Objenesis (F2), unique filter name
 (F3), Spring Security (F5), DevTools (F8: Shadwick's own jar must be in the restart class loader too).
+**Where it belongs:** with the fullstack4j starter (F1) rather than in Shadwick's docs, because that is where this
+setup lives; the starter's DevTools settings should cover Shadwick's jar too.
 
 ### S3 — Themes with web fonts and the CSP (docs)
 The HelpDesk themes (`static/css/themes/*.css`, shadcn tokens) dropped in unchanged as Shadwick themes via a
@@ -153,9 +155,10 @@ adds `fonts.googleapis.com` to `style-src` and `fonts.gstatic.com` to `font-src`
 for fonts but could show these two lines. "Unchanged" held for the tokens only; the themes' own rules did not carry
 over (S15).
 
-### S4 — Documentation site unreachable (bug, hosting)
-`https://shadwick.dev/` and `/llms.txt` timed out (no data for 30 s, twice) on 2026-12-13; the GitHub repo and its
-`docs/` folder worked.
+### S4 — Withdrawn
+This entry reported `https://shadwick.dev/` as unreachable. Shadwick never published that address: it was a guess
+made during the migration. The documentation site is https://danielbartl.github.io/shadwick/. The number is kept so
+that S5–S15 keep theirs.
 
 ### S5 — Field components bring rules the use case already has (improvement, residents)
 The residents slice keeps its rules once, as Bean Validation on `CreateResidentCmd`, and the page shows the
@@ -164,7 +167,7 @@ fields add their own Wicket validation: `SwEmailField` (Wicket's `EmailTextField
 `SwPasswordField` (`PasswordTextField` is required by default). A Wicket validation error stops the submit before
 `onSubmit`, so with an invalid email the page showed only that error, and the short password and invalid mobile
 were reported one submit later; Spring MVC showed all of them at once. HelpDesk removes both rules from the inputs
-(`AddResidentPage.email()` / `password()`).
+(`shell/boundary/Fields.java`, `email()` / `newPassword()`, used by the add-resident and staff forms).
 **Suggestion:** a documented way to keep a field's input type without its built-in rule (e.g.
 `SwEmailField.withoutValidator()` or a constructor flag), and a small helper like `FieldErrors`: put a
 `ConstraintViolationException` on the fields whose ids match the property names, or Bean Validation support via
@@ -333,7 +336,7 @@ setting authoritative.
 - The Wicket paths in `HelpDeskWicketApplication.PATHS` stay an explicit list rather than `/*`: the Spring CSRF
   exemption is derived from them (`WicketConfig.wicketRequests()`), and with `/*` it would cover Spring Security's
   `/logout` too.
-- `FieldErrors` and `CommandFields` (shell) exist because of S5.
+- `FieldErrors` and the email and password factories in `Fields` (shell) exist because of S5.
 - `NavigationTarget` exists only because of S1.
 - `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts
   BCE `entity` packages.
