@@ -7,7 +7,7 @@ says what happened in HelpDesk and what would fix it. Kept up to date slice by s
 `assistant`, and `home` and `shell` (landing, home, sign-in and error pages). Shadleaf, htmx and the Thymeleaf
 layouts are gone; Thymeleaf renders only the emails.
 
-Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.4.0-SNAPSHOT (was 0.3.0), wicket-testkit 0.4.0,
+Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.4.0 (was 0.3.0), wicket-testkit 0.4.0,
 fullstack4j skill (starters 0.7.0 not used), JDK 25.
 
 ## fullstack4j
@@ -133,16 +133,16 @@ to the components that use them, so pages need no `onDetach` (an `onDetach` touc
 
 ## Shadwick
 
-**Status (2026-12-14):** Shadwick 0.4.0-SNAPSHOT (`92b1e03`, items B1–D3 of its roadmap) closes S1, S3, S5, S6,
+**Status (2026-12-15):** Shadwick 0.4.0 (released 2026-12-14, items B1–D3 of its roadmap) closes S1, S3, S5, S6,
 S8, S10, S11, S13 and S15, renames the data table's `clear` link (S7) and documents S9; S2 became its Spring Boot
-guide. HelpDesk is on 0.4.0-SNAPSHOT and its workarounds are gone: `ShadwickTexts` and its loader (the wording is in
+guide. Each entry below says what replaced its workaround. HelpDesk is on 0.4.0 and its workarounds are gone: `ShadwickTexts` and its loader (the wording is in
 `HelpDeskWicketApplication.properties`), `NavigationTarget` and the `newMenuLink` override (HelpDesk keeps
 `isCurrentPage` so a page below an entry, such as a ticket, marks it), the `newInput` override in `Fields.select`
 (`setPlaceholder`), the rule removal in `Fields.email`/`newPassword` (`setAddressValidation(false)`,
 `setRequired(false)`), `AnalyticsPage` writing `days=30` (`setDefault`), the inner input's `Required` in
 `AssistantPage` (`setRequired(true)`, worded by `SwMessageInput.required`), the source badges (`MessageSource.of`)
 and the scoped `clear` locator in `TicketsPageTests`. `FieldErrors` stays: Shadwick shows it as a recipe, not an API.
-Moving found S16.
+Moving found S16, which the 0.4.0 changelog still leaves out.
 
 ### S1 — Sidebar entries for URLs (feature)
 `MenuItem` and `SwSidebar` only take page classes. HelpDesk's sidebar must also link to Spring MVC pages during
@@ -151,6 +151,9 @@ workaround: every entry names a never-instantiated marker page with the path as 
 overrides `newMenuLink` (an `ExternalLink`) and `isCurrentPage` (`shell/boundary/NavigationTarget.java`).
 **Suggestion:** `MenuItem.of(label, String url)` (or an `IModel<String>` href), with current-page matching by path.
 The same would help `SwUserMenu.addLink`.
+**Fixed in 0.4.0:** `MenuItem.of(label, url)` and `SwUserMenu.addLink(label, url)`. `HelpDeskPage` builds its
+entries with them; `NavigationTarget` and the `newMenuLink` override are gone. `isCurrentPage` stays, because
+Shadwick matches the exact path and a page below an entry (a ticket under All Tickets) should mark it too.
 
 ### S2 — Spring Boot recipe (docs)
 The installation guide says a Wicket filter setup is needed but shows none. A Spring Boot recipe would have saved
@@ -158,6 +161,7 @@ the most time: `FilterRegistrationBean<WicketFilter>`, `SpringComponentInjector`
 (F3), Spring Security (F5), DevTools (F8: Shadwick's own jar must be in the restart class loader too).
 **Where it belongs:** with the fullstack4j starter (F1) rather than in Shadwick's docs, because that is where this
 setup lives; the starter's DevTools settings should cover Shadwick's jar too.
+**0.4.0:** Shadwick added a Spring Boot guide covering all of it. The starter side (F1, F2, F3, F8) is still open.
 
 ### S3 — Themes with web fonts and the CSP (docs)
 The HelpDesk themes (`static/css/themes/*.css`, shadcn tokens) dropped in unchanged as Shadwick themes via a
@@ -165,11 +169,13 @@ context-relative `UrlResourceReference`. They `@import` Google Fonts, which Wick
 adds `fonts.googleapis.com` to `style-src` and `fonts.gstatic.com` to `font-src`. The theming guide mentions the CSP
 for fonts but could show these two lines. "Unchanged" held for the tokens only; the themes' own rules did not carry
 over (S15).
+**Fixed in 0.4.0:** the theming guide shows the two CSP lines.
 
 ### S4 — Withdrawn
-This entry reported `https://shadwick.dev/` as unreachable. Shadwick never published that address: it was a guess
-made during the migration. The documentation site is https://danielbartl.github.io/shadwick/. The number is kept so
-that S5–S15 keep theirs.
+This entry reported `https://shadwick.dev/` as unreachable. Shadwick hadn't published that address yet: it was a guess
+made during the migration, and the documentation lived at https://danielbartl.github.io/shadwick/. Since 2026-12-15
+Shadwick serves its documentation at https://shadwick.dev/, and the old addresses redirect there. The number is kept
+so that S5–S15 keep theirs.
 
 ### S5 — Field components bring rules the use case already has (improvement, residents)
 The residents slice keeps its rules once, as Bean Validation on `CreateResidentCmd`, and the page shows the
@@ -183,6 +189,8 @@ were reported one submit later; Spring MVC showed all of them at once. HelpDesk 
 `SwEmailField.withoutValidator()` or a constructor flag), and a small helper like `FieldErrors`: put a
 `ConstraintViolationException` on the fields whose ids match the property names, or Bean Validation support via
 `wicket-bean-validation` in a recipe.
+**Fixed in 0.4.0:** `SwEmailField.setAddressValidation(false)`, and the inputs guide shows how to put a use case's
+violations on the fields. `Fields` uses it, and `setRequired(false)` on the password field; `FieldErrors` stays.
 
 Worked well and needs nothing: field labels feed Wicket's `${label}` messages ("Name is required"),
 `SwFeedbackPanel` shows session messages after a redirect, `SwFormErrors`, `SwEmptyState`, `SwBadge`, the sign-out
@@ -198,6 +206,8 @@ protected `newInput` to return a `DropDownChoice` that overrides `getNullValidDi
 `getNullKeyDisplayValue()`.
 **Suggestion:** `SwDropdownChoice.setPrompt(String)` (or `setNullOption(IModel<String>)`), used for both the
 "null valid" and the "nothing chosen yet" option.
+**Fixed in 0.4.0:** `SwDropdownChoice.setPlaceholder(...)` is now the empty option's text. `Fields.select` uses it,
+and the `newInput` override is gone.
 
 ### S7 — Data table, attachments and dropzone (worked well, tickets)
 `SwDataTable` with `TableQuery` gave bookmarkable paging and sorting (`?page=1&sort=title,asc`), and
@@ -206,7 +216,8 @@ keeps the home page's shortcuts (`/tickets?assignee=none`) working. `SwBadgeColu
 zone) and `SwLinkColumn.toPage` covered every column. `SwLinkFilter` with counts replaced the status tabs.
 `SwFileDropzone` (accept, count and size limits, previews) and `SwAttachmentGroup`/`SwAttachment` for the gallery
 needed nothing extra. One surprise: the data table always holds an invisible `bulkActions:clear` link, so a
-page's own `clear` link needs `.inside(...)` in testkit locators (testkit's message said exactly that).
+page's own `clear` link needs `.inside(...)` in testkit locators (testkit's message said exactly that). Since 0.4.0
+the table's link is `clearSelection`, so `TicketsPageTests` locates `clear` without `.inside(...)`.
 
 ### S8 — A link filter whose default is not its first value (feature, analytics)
 The analytics page offers the last 7, 30 or 90 days and shows 30 when the address names none. `SwLinkFilter` takes a
@@ -215,6 +226,7 @@ first would scramble the order. HelpDesk writes the default into the page's own 
 (`getPageParameters().set("days", 30)`) before the filter reads them.
 **Suggestion:** `SwLinkFilter.setDefault(T)` (or `setDefaultValue`), the value chosen for a missing or unknown
 parameter, which its link would then also leave out of the address.
+**Fixed in 0.4.0:** `SwLinkFilter.setDefault(value)`. `AnalyticsPage` uses it and no longer writes `days=30`.
 
 ### S9 — Charts and stat cards (worked well, analytics)
 `SwChart` replaced every Shadleaf chart with no gaps: grouped bars per day with `CategoryFormat.DATE` for the
@@ -236,6 +248,8 @@ text whatever `onSend` did, so the user would lose what they typed. HelpDesk mak
 refused question stays in the box.
 **Suggestion:** `setRequired(boolean)` with its own message resource, and keep the text when `onSend` left an error
 on the box (or offer a `reject(String)` for it), so a use case can refuse a message.
+**Fixed in 0.4.0:** `SwMessageInput.setRequired(true)`, worded by `SwMessageInput.required`, and `reject(reason)`.
+`AssistantPage` uses `setRequired(true)` with its own wording (see S16) and keeps `setMaxLength(2000)`.
 
 ### S11 — Sources without a link (feature, assistant)
 `SwMessageList.setSources` takes `MessageSource(label, url)` and requires the URL. The assistant's sources are
@@ -243,6 +257,8 @@ knowledge base sections ("Amenities - Swimming pool") with no page of their own,
 badges in the actions slot, beside the ticket drafts, instead.
 **Suggestion:** `MessageSource.of(label)` for a source shown as text; the list already renders a source without an
 `href` as its label.
+**Fixed in 0.4.0:** `MessageSource.of(label)`, shown as text. `AssistantPage` passes the sources to
+`SwMessageList.setSources`, and the badges are gone.
 
 ### S12 — Answers written in the background (worked well, assistant)
 `SwMessageList.setPending` with `SwMessageInput.setUpdates` replaced the htmx spinner (`hx-trigger="load"` on a
@@ -268,6 +284,9 @@ before the application's `ClassStringResourceLoader`, so Shadwick's texts always
 front of the string resource loaders, and words the texts there.
 **Suggestion:** a working way to override the texts (`ShadwickSettings.setTexts(Class)` adding such a loader, or
 reading application resources first), and a test that an override in the application's properties takes effect.
+**Fixed in 0.4.0:** the application's properties now word Shadwick's texts (`ShadwickSettings.setTexts(Class)` names
+another class). HelpDesk words them in `HelpDeskWicketApplication.properties`; `ShadwickTexts` and its loader are
+gone. Since HelpDesk words them only in English, they now replace Shadwick's translations in every language.
 
 ### S14 — The sign-in form with Spring Security (worked well, shell)
 `SwLoginForm.setSignInUrl("/login")` with `setSignInFields` (the CSRF token) and `setFailed(?error)` replaced the
@@ -285,6 +304,7 @@ own rules in cascade layers, so renaming the classes was the whole fix. Likewise
 reads `app.skin` (`APP_SKIN`, default `vega`) and passes it on.
 **Suggestion:** a "Coming from Shadleaf" page: the `sw-` prefix on every class (unchanged attributes and tokens), the
 skin setting, and that a theme's tokens carry over as they are.
+**Fixed in 0.4.0:** the "Coming from Shadleaf" guide.
 
 ### S16 — 0.4.0's message box ignores the 0.3.0 workaround's wording (changelog, assistant)
 0.4.0 words a blank message in `SwMessageInput` with its own key, `SwMessageInput.required`, even when the
@@ -293,7 +313,7 @@ then silently replaced by "Write a message first." (caught by `AssistantPageTest
 under neither Changed nor the removable workarounds.
 
 **Suggestion:** a line under Changed: an application that made `getBox().getInput()` required words the message
-with `SwMessageInput.required` now, or calls `setRequired(true)`.
+with `SwMessageInput.required` now, or calls `setRequired(true)`. Still missing from the released 0.4.0 changelog.
 
 ## wicket-testkit
 
@@ -356,7 +376,6 @@ setting authoritative.
 - The Wicket paths in `HelpDeskWicketApplication.PATHS` stay an explicit list rather than `/*`: the Spring CSRF
   exemption is derived from them (`WicketConfig.wicketRequests()`), and with `/*` it would cover Spring Security's
   `/logout` too.
-- HelpDesk depends on Shadwick 0.4.0-SNAPSHOT: move to 0.4.0 once it is released.
 - `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts
   BCE `entity` packages.
 - The tests outside the ported pages (`AccessPolicyTests`, `AuthorizationTests`, `KnowledgeBaseTests`,
