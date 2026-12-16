@@ -344,10 +344,15 @@ coordinates.
 Worked well: `byLabel` finds Shadwick fields by their label, `inRowOf` finds a row's form by its record,
 `assertRows` reads Shadwick badges, `assertFeedbackOn` and `assertSuccess` (session message after a redirect).
 
-### T5 — Typed lookup by label (feature, staff)
+### T5 — Typed lookup by label (docs, staff)
 `page.one(byLabel("Categories"))` is typed `FormComponent<?>`, so reading a `ListMultipleChoice`'s choices needs a
-cast. **Suggestion:** `byLabel(String, Class<C>)` or `one(locator, Class<C>)`. `chooseMultiple` and
-`inRowOf(model object)` worked well for the category picker and the per-row Deactivate/Activate forms.
+cast. Corrected on 2026-12-15: testkit already offers the typed lookup. `byLabel(text)` is short for
+`locate(FormComponent.class).withLabel(text)`, and `page.one(locate(ListMultipleChoice.class).withLabel("Categories"))`
+returns a `ListMultipleChoice` (tried in `StaffPageTests`, which passed). Only the unchecked step to
+`ListMultipleChoice<Long>` remains, which comes from the erased class literal and no API can remove.
+**Suggestion:** `byLabel`'s Javadoc and the guide point to `locate(Type.class).withLabel(text)` for a typed field.
+`chooseMultiple` and `inRowOf(model object)` worked well for the category picker and the per-row Deactivate/Activate
+forms.
 
 ### T6 — Literal text assertions and file uploads (feature, tickets)
 `tester.assertContains` takes a regular expression, so `assertContains("Plumbing (inactive)")` fails on a page
