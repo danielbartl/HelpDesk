@@ -10,7 +10,6 @@ import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.shadwick.components.SwTable;
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.BrowserLikeWicketTester;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
 import dev.sivalabs.helpdesk.staff.boundary.AddStaffMemberPage;
@@ -24,19 +23,16 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.ListMultipleChoice;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.tester.WicketTester;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.TestExecutionEvent;
 import org.springframework.security.test.context.support.WithUserDetails;
@@ -53,9 +49,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @WithUserDetails(value = "admin@gmail.com", setupBefore = TestExecutionEvent.TEST_EXECUTION)
 class StaffPageTests extends BaseIT {
     @Autowired
-    ApplicationContext applicationContext;
-
-    @Autowired
     StaffService staff;
 
     @Autowired
@@ -71,14 +64,9 @@ class StaffPageTests extends BaseIT {
     WicketTestkit page;
 
     @BeforeEach
-    void openABrowser() {
-        tester = new BrowserLikeWicketTester(applicationContext);
-        page = WicketTestkit.of(tester);
-    }
-
-    @AfterEach
-    void closeTheBrowser() {
-        tester.destroy();
+    void openABrowser(WicketTester tester) {
+        this.tester = tester;
+        page = WicketTestkit.of(tester).sameOrigin();
     }
 
     @Test
@@ -224,13 +212,13 @@ class StaffPageTests extends BaseIT {
     @ValueSource(strings = {"1", "9999", "abc"})
     void givenAnIdThatIsNotAStaffMembers_whenTheAdminOpensItsEditPage_thenThePageIsNotFound(String id) {
         // given an administrator's, an unknown and a malformed id
-        tester.setExposeExceptions(false); // answer as the application does, through its exception mapper
+        tester.setExposeExceptions(false); // answer as a browser gets it: the starter maps the exception to its status
 
         // when
         tester.startPage(EditStaffMemberPage.class, new PageParameters().set("id", id));
 
         // then
-        assertThat(tester.getLastResponse().getStatus()).isEqualTo(404);
+        page.assertStatus(404);
     }
 
     @Test
@@ -306,9 +294,7 @@ class StaffPageTests extends BaseIT {
 
     /** The category badges the list shows, in its order. */
     List<String> shownCategories() {
-        return page.all(locate(SwBadge.class).withId("category")).stream()
-                .map(Label::getDefaultModelObjectAsString)
-                .toList();
+        return page.texts(locate(SwBadge.class).withId("category"));
     }
 
     /** The categories the edit form offers, as it labels them. */

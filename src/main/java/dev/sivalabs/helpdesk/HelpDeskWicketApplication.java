@@ -26,59 +26,33 @@ import dev.sivalabs.helpdesk.tickets.boundary.NewTicketPage;
 import dev.sivalabs.helpdesk.tickets.boundary.TicketImageResource;
 import dev.sivalabs.helpdesk.tickets.boundary.TicketPage;
 import org.apache.wicket.Page;
-import org.apache.wicket.RuntimeConfigurationType;
 import org.apache.wicket.csp.CSPDirective;
-import org.apache.wicket.protocol.http.ResourceIsolationRequestCycleListener;
 import org.apache.wicket.protocol.http.WebApplication;
 import org.apache.wicket.request.Url;
 import org.apache.wicket.request.resource.UrlResourceReference;
-import org.apache.wicket.spring.injection.annot.SpringComponentInjector;
 import org.jspecify.annotations.Nullable;
-import org.springframework.context.ApplicationContext;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
- * The application's web pages: it mounts the slices' pages and installs Shadwick. {@link WicketConfig} sends only the
- * mounted paths here; static files, the MCP endpoint, the actuator and Spring Security's sign-in and sign-out are
- * served by Spring.
+ * The application's web pages: it mounts the slices' pages and installs Shadwick. The Wicket Spring Boot starter
+ * registers it as Wicket's filter, injects Spring beans into its pages, answers exceptions that carry an HTTP status
+ * with that status, and fits it to Spring Security. Requests no page or resource is mounted for (static files, the MCP
+ * endpoint, the actuator, Spring Security's sign-in and sign-out) go on to Spring.
  */
+@Component
 public class HelpDeskWicketApplication extends WebApplication {
-
-    /** The paths Wicket serves; {@link WicketConfig} maps the filter to them. */
-    static final String[] PATHS = {
-        "/",
-        "/admin/analytics",
-        "/admin/categories",
-        "/admin/categories/*",
-        "/admin/residents",
-        "/admin/residents/*",
-        "/admin/staff",
-        "/admin/staff/*",
-        "/assistant",
-        "/errors/*",
-        "/home",
-        "/login",
-        "/tickets",
-        "/tickets/*",
-        "/wicket/*"
-    };
 
     /** Where the error pages are mounted, followed by the HTTP status. */
     static final String ERROR_PAGES = "/errors/";
 
-    private final ApplicationContext applicationContext;
     private final @Nullable String theme;
     private final Skin skin;
-    private final RuntimeConfigurationType configurationType;
 
     public HelpDeskWicketApplication(
-            ApplicationContext applicationContext,
-            @Nullable String theme,
-            Skin skin,
-            RuntimeConfigurationType configurationType) {
-        this.applicationContext = applicationContext;
+            @Value("${app.theme:#{null}}") @Nullable String theme, @Value("${app.skin:vega}") String skin) {
         this.theme = theme;
-        this.skin = skin;
-        this.configurationType = configurationType;
+        this.skin = Skin.valueOf(skin.toUpperCase());
     }
 
     /** The landing page at {@code /}, which sends a signed-in user on to {@code /home}. */
@@ -88,18 +62,9 @@ public class HelpDeskWicketApplication extends WebApplication {
     }
 
     @Override
-    public RuntimeConfigurationType getConfigurationType() {
-        return configurationType;
-    }
-
-    @Override
     protected void init() {
         super.init();
-        getComponentInstantiationListeners().add(new SpringComponentInjector(this, applicationContext));
         getMarkupSettings().setStripWicketTags(true);
-        setExceptionMapperProvider(HelpDeskExceptionMapper::new);
-        // Wicket forms carry no Spring Security CSRF token; Wicket rejects cross-site requests itself
-        getRequestCycleListeners().add(new ResourceIsolationRequestCycleListener());
         // the application themes load their fonts from Google Fonts
         getCspSettings()
                 .blocking()

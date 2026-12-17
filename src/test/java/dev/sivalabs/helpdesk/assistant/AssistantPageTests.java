@@ -7,7 +7,6 @@ import static org.awaitility.Awaitility.await;
 
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.BrowserLikeWicketTester;
 import dev.sivalabs.helpdesk.FakeChatModel;
 import dev.sivalabs.helpdesk.assistant.boundary.AssistantPage;
 import dev.sivalabs.helpdesk.assistant.entity.Conversation;
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.test.context.TestSecurityContextHolder;
@@ -45,9 +43,6 @@ class AssistantPageTests extends BaseIT {
     static final SecurityUser RAVI = new SecurityUser(901L, "Ravi Kumar", "ravi@example.com", "x", Role.ROLE_STAFF);
 
     @Autowired
-    ApplicationContext applicationContext;
-
-    @Autowired
     FakeChatModel chatModel;
 
     @Autowired
@@ -61,14 +56,14 @@ class AssistantPageTests extends BaseIT {
     CountDownLatch modelMayAnswer = new CountDownLatch(0);
 
     @BeforeEach
-    void openABrowser() {
+    void openABrowser(WicketTester tester) {
         tx.executeWithoutResult(s -> jdbcTemplate.update("""
                 insert into users(id, email, password, name, role) values
                 (900, 'priya@example.com', 'x', 'Priya Nair', 'ROLE_USER'),
                 (901, 'ravi@example.com', 'x', 'Ravi Kumar', 'ROLE_STAFF')
                 """));
-        tester = new BrowserLikeWicketTester(applicationContext);
-        page = WicketTestkit.of(tester);
+        this.tester = tester;
+        page = WicketTestkit.of(tester).sameOrigin();
     }
 
     @AfterEach
@@ -76,7 +71,6 @@ class AssistantPageTests extends BaseIT {
         modelMayAnswer.countDown();
         await().until(() -> !conversation().isAnswering());
         chatModel.reset();
-        tester.destroy();
         TestSecurityContextHolder.clearContext();
     }
 

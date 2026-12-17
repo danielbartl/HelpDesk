@@ -3,8 +3,8 @@ package dev.sivalabs.helpdesk.home;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.BrowserLikeWicketTester;
 import dev.sivalabs.helpdesk.home.boundary.HomePage;
 import dev.sivalabs.helpdesk.home.boundary.LandingPage;
 import dev.sivalabs.helpdesk.home.control.ShortcutService;
@@ -17,7 +17,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.test.context.TestSecurityContextHolder;
@@ -34,21 +33,18 @@ class HomeTests extends BaseIT {
     static final SecurityUser RAVI = new SecurityUser(901L, "Ravi Kumar", "ravi@example.com", "x", Role.ROLE_STAFF);
 
     @Autowired
-    ApplicationContext applicationContext;
-
-    @Autowired
     ShortcutService shortcuts;
 
     WicketTester tester;
 
     @BeforeEach
-    void openABrowser() {
-        tester = new BrowserLikeWicketTester(applicationContext);
+    void openABrowser(WicketTester tester) {
+        this.tester = tester;
+        WicketTestkit.of(tester).sameOrigin();
     }
 
     @AfterEach
     void closeTheBrowser() {
-        tester.destroy();
         TestSecurityContextHolder.clearContext();
     }
 

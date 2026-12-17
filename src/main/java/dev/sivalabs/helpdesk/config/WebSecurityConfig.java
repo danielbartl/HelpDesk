@@ -1,6 +1,5 @@
 package dev.sivalabs.helpdesk.config;
 
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -11,7 +10,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.security.web.util.matcher.RequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -25,9 +23,7 @@ class WebSecurityConfig {
         "/actuator/info/**",
         "/error",
         "/errors/**",
-        "/login",
-        // Wicket's packaged CSS, scripts and icons, which the landing, sign-in and error pages need too
-        "/wicket/resource/**"
+        "/login"
     };
 
     /**
@@ -47,21 +43,19 @@ class WebSecurityConfig {
 
     /**
      * Coarse URL rules: whole areas that only ADMIN may enter. Per-ticket rules ("assigned", "own")
-     * need the ticket, so they are checked with {@link dev.sivalabs.helpdesk.users.AccessPolicy}.
+     * need the ticket, so they are checked with {@link dev.sivalabs.helpdesk.users.AccessPolicy}. The Wicket Spring
+     * Boot starter fits Wicket in: its form and Ajax calls skip Spring's CSRF check (Wicket's resource isolation
+     * guards them), its packaged CSS and scripts are public, and refusals in pages come back here.
      */
     @Bean
     @Order(2)
-    SecurityFilterChain securityFilterChain(
-            HttpSecurity http, @Qualifier("wicketRequests") RequestMatcher wicketRequests) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http.authorizeHttpRequests(r -> r.requestMatchers(PUBLIC_RESOURCES)
                 .permitAll()
                 .requestMatchers("/admin/**", "/analytics/**")
                 .hasRole("ADMIN")
                 .anyRequest()
                 .authenticated());
-
-        // Wicket pages carry no Spring CSRF token: Wicket's own Fetch Metadata check rejects cross-site requests
-        http.csrf(csrf -> csrf.ignoringRequestMatchers(wicketRequests));
 
         http.formLogin(formLogin ->
                 formLogin.loginPage("/login").defaultSuccessUrl("/home").permitAll());

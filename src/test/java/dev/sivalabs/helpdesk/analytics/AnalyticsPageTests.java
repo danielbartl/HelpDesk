@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.BrowserLikeWicketTester;
 import dev.sivalabs.helpdesk.analytics.boundary.AnalyticsPage;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -16,11 +15,9 @@ import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.tester.WicketTester;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.TestExecutionEvent;
 import org.springframework.security.test.context.support.WithUserDetails;
@@ -38,9 +35,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @WithUserDetails(value = "admin@gmail.com", setupBefore = TestExecutionEvent.TEST_EXECUTION)
 class AnalyticsPageTests extends BaseIT {
     @Autowired
-    ApplicationContext applicationContext;
-
-    @Autowired
     JdbcTemplate jdbcTemplate;
 
     @Autowired
@@ -50,16 +44,11 @@ class AnalyticsPageTests extends BaseIT {
     WicketTestkit page;
 
     @BeforeEach
-    void openABrowser() {
+    void openABrowser(WicketTester tester) {
         sql("insert into users(id, email, password, name, role) values (900, 'priya@example.com', 'x', 'Priya Nair',"
                 + " 'ROLE_USER')");
-        tester = new BrowserLikeWicketTester(applicationContext);
-        page = WicketTestkit.of(tester);
-    }
-
-    @AfterEach
-    void closeTheBrowser() {
-        tester.destroy();
+        this.tester = tester;
+        page = WicketTestkit.of(tester).sameOrigin();
     }
 
     @Test
@@ -77,16 +66,14 @@ class AnalyticsPageTests extends BaseIT {
         tester.startPage(AnalyticsPage.class);
 
         // then
-        var shown = text(tester.getLastResponseAsString());
-        assertThat(shown)
-                .contains("All tickets 2")
-                .contains("Open or in progress 1")
-                .contains("Created / resolved, last 30 days 2 / 1")
-                .contains("Average resolution time, last 30 days 3h 0m")
-                .contains("Created vs. resolved per day, last 30 days")
-                .contains("Tickets by status")
-                .contains("Tickets by priority")
-                .contains("Tickets by category");
+        page.assertText("All tickets 2");
+        page.assertText("Open or in progress 1");
+        page.assertText("Created / resolved, last 30 days 2 / 1");
+        page.assertText("Average resolution time, last 30 days 3h 0m");
+        page.assertText("Created vs. resolved per day, last 30 days");
+        page.assertText("Tickets by status");
+        page.assertText("Tickets by priority");
+        page.assertText("Tickets by category");
         page.assertRows(locate(ListView.class).withId("priorities"), """
                 | priority | priorityResolved | priorityAverage |
                 | Low      | 1                | 3h 0m           |
@@ -108,10 +95,9 @@ class AnalyticsPageTests extends BaseIT {
         tester.startPage(AnalyticsPage.class);
 
         // then
-        assertThat(text(tester.getLastResponseAsString()))
-                .contains("All tickets 0")
-                .contains("Created / resolved, last 30 days 0 / 0")
-                .contains("Average resolution time, last 30 days —");
+        page.assertText("All tickets 0");
+        page.assertText("Created / resolved, last 30 days 0 / 0");
+        page.assertText("Average resolution time, last 30 days —");
         page.assertVisible(locate(WebMarkupContainer.class).withId("noStaff"));
         tester.assertContains("No staff members yet.");
     }
@@ -143,9 +129,8 @@ class AnalyticsPageTests extends BaseIT {
 
         // then
         var shown = tester.getLastResponseAsString();
-        assertThat(text(shown))
-                .contains(day(today.minusDays(6)) + " – " + day(today))
-                .contains("Tickets resolved, last 7 days");
+        page.assertText(day(today.minusDays(6)) + " – " + day(today));
+        page.assertText("Tickets resolved, last 7 days");
         assertThat(currentChip(shown)).isEqualTo("Last 7 days");
     }
 
@@ -159,7 +144,7 @@ class AnalyticsPageTests extends BaseIT {
 
         // then
         var shown = tester.getLastResponseAsString();
-        assertThat(text(shown)).contains("Tickets resolved, last 30 days");
+        page.assertText("Tickets resolved, last 30 days");
         assertThat(currentChip(shown)).isEqualTo("Last 30 days");
     }
 
@@ -189,7 +174,7 @@ class AnalyticsPageTests extends BaseIT {
                 .orElse("none");
     }
 
-    /** The page's text as a reader sees it: no tags, and every run of white space one space. */
+    /** A chip's text as a reader sees it: no tags, and every run of white space one space. */
     static String text(String html) {
         return html.replaceAll("(?s)<script.*?</script>", " ")
                 .replaceAll("<[^>]+>", " ")

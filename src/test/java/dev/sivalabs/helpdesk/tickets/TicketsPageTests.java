@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.BrowserLikeWicketTester;
 import dev.sivalabs.helpdesk.tickets.boundary.AllTicketsPage;
 import dev.sivalabs.helpdesk.tickets.boundary.AssignedTicketsPage;
 import dev.sivalabs.helpdesk.tickets.boundary.EditTicketPage;
@@ -31,14 +30,12 @@ import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
-import org.apache.wicket.util.file.File;
 import org.apache.wicket.util.tester.WicketTester;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.test.context.TestSecurityContextHolder;
@@ -62,9 +59,6 @@ class TicketsPageTests extends BaseIT {
     static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13};
 
     @Autowired
-    ApplicationContext applicationContext;
-
-    @Autowired
     TicketService tickets;
 
     @Autowired
@@ -77,7 +71,7 @@ class TicketsPageTests extends BaseIT {
     WicketTestkit page;
 
     @BeforeEach
-    void openABrowser() {
+    void openABrowser(WicketTester tester) {
         tx.executeWithoutResult(s -> {
             jdbcTemplate.update("""
                     insert into users(id, email, password, name, role) values
@@ -87,13 +81,12 @@ class TicketsPageTests extends BaseIT {
                     """);
             jdbcTemplate.update("insert into staff_categories(user_id, category_id) values (901, 1)");
         });
-        tester = new BrowserLikeWicketTester(applicationContext);
-        page = WicketTestkit.of(tester);
+        this.tester = tester;
+        page = WicketTestkit.of(tester).sameOrigin();
     }
 
     @AfterEach
     void closeTheBrowser() {
-        tester.destroy();
         TestSecurityContextHolder.clearContext();
     }
 
@@ -175,7 +168,7 @@ class TicketsPageTests extends BaseIT {
         // then
         page.assertSuccess("Ticket #" + onlyTicketId() + " created successfully");
         tester.assertRenderedPage(MyTicketsPage.class);
-        assertThat(tester.getLastResponseAsString()).contains(">Kitchen sink leaking<");
+        page.assertText("Kitchen sink leaking");
     }
 
     @Test
@@ -205,8 +198,8 @@ class TicketsPageTests extends BaseIT {
         var form = page.form("form")
                 .set(byLabel("Title"), "Kitchen sink leaking")
                 .choose(byLabel("Category"), category("Plumbing"))
-                .set(byLabel("Description"), "Water under the sink.");
-        form.formTester().setFile("images:input", new File(notes.toFile()), "image/png");
+                .set(byLabel("Description"), "Water under the sink.")
+                .attach(byLabel("Images"), notes, "image/png");
         form.submit("save");
 
         // then
@@ -355,7 +348,7 @@ class TicketsPageTests extends BaseIT {
         tester.startPage(EditTicketPage.class, new PageParameters().set("id", id));
 
         // then
-        assertThat(tester.getLastResponseAsString()).contains(">Plumbing (inactive)</option>");
+        page.assertText("Plumbing (inactive)");
     }
 
     // The vocabulary the tests above are written in

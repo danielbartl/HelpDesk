@@ -8,18 +8,15 @@ import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.shadwick.components.SwTable;
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.BrowserLikeWicketTester;
 import dev.sivalabs.helpdesk.residents.boundary.AddResidentPage;
 import dev.sivalabs.helpdesk.residents.boundary.ResidentsPage;
 import dev.sivalabs.helpdesk.residents.control.CreateResidentCmd;
 import dev.sivalabs.helpdesk.residents.control.ResidentService;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.util.tester.WicketTester;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.security.test.context.support.TestExecutionEvent;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.context.jdbc.Sql;
@@ -34,23 +31,15 @@ import org.springframework.test.context.jdbc.Sql;
 @WithUserDetails(value = "admin@gmail.com", setupBefore = TestExecutionEvent.TEST_EXECUTION)
 class ResidentsPageTests extends BaseIT {
     @Autowired
-    ApplicationContext applicationContext;
-
-    @Autowired
     ResidentService residents;
 
     WicketTester tester;
     WicketTestkit page;
 
     @BeforeEach
-    void openABrowser() {
-        tester = new BrowserLikeWicketTester(applicationContext);
-        page = WicketTestkit.of(tester);
-    }
-
-    @AfterEach
-    void closeTheBrowser() {
-        tester.destroy();
+    void openABrowser(WicketTester tester) {
+        this.tester = tester;
+        page = WicketTestkit.of(tester).sameOrigin();
     }
 
     @Test

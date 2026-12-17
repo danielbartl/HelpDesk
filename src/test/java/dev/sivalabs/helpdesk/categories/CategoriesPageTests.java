@@ -7,7 +7,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.BrowserLikeWicketTester;
 import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryFormPage;
 import dev.sivalabs.helpdesk.categories.control.CategoryService;
@@ -18,11 +17,9 @@ import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.tester.WicketTester;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.security.test.context.support.TestExecutionEvent;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.context.jdbc.Sql;
@@ -37,23 +34,15 @@ import org.springframework.test.context.jdbc.Sql;
 @WithUserDetails(value = "admin@gmail.com", setupBefore = TestExecutionEvent.TEST_EXECUTION)
 class CategoriesPageTests extends BaseIT {
     @Autowired
-    ApplicationContext applicationContext;
-
-    @Autowired
     CategoryService categories;
 
     WicketTester tester;
     WicketTestkit page;
 
     @BeforeEach
-    void openABrowser() {
-        tester = new BrowserLikeWicketTester(applicationContext);
-        page = WicketTestkit.of(tester);
-    }
-
-    @AfterEach
-    void closeTheBrowser() {
-        tester.destroy();
+    void openABrowser(WicketTester tester) {
+        this.tester = tester;
+        page = WicketTestkit.of(tester).sameOrigin();
     }
 
     @Test
@@ -134,13 +123,13 @@ class CategoriesPageTests extends BaseIT {
     void givenNoCategoryWithAnId_whenTheAdminOpensItsEditPage_thenThePageIsNotFound() {
         // given
         var unknownId = 9999L;
-        tester.setExposeExceptions(false); // answer as the application does, through its exception mapper
+        tester.setExposeExceptions(false); // answer as a browser gets it: the starter maps the exception to its status
 
         // when
         tester.startPage(CategoryFormPage.class, new PageParameters().set("id", unknownId));
 
         // then
-        assertThat(tester.getLastResponse().getStatus()).isEqualTo(404);
+        page.assertStatus(404);
     }
 
     @Test
@@ -185,8 +174,6 @@ class CategoriesPageTests extends BaseIT {
 
     /** The names in the list the page shows, in its order. */
     List<String> listedNames() {
-        return page.all(locate(Label.class).withId("name")).stream()
-                .map(Label::getDefaultModelObjectAsString)
-                .toList();
+        return page.texts(locate(Label.class).withId("name"));
     }
 }

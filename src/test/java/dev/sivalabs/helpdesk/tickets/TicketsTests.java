@@ -14,7 +14,6 @@ import static org.assertj.core.groups.Tuple.tuple;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.BrowserLikeWicketTester;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
 import dev.sivalabs.helpdesk.tickets.boundary.AllTicketsPage;
@@ -52,6 +51,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import org.apache.wicket.Page;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.apache.wicket.util.tester.WicketTester;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -62,7 +62,6 @@ import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -96,9 +95,6 @@ class TicketsTests extends BaseIT {
 
     static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13};
     static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16};
-
-    @Autowired
-    ApplicationContext applicationContext;
 
     @Autowired
     TicketService tickets;
@@ -561,15 +557,16 @@ class TicketsTests extends BaseIT {
 
     @Test
     @DisplayName("R3.4 — lists 20 tickets to a page")
-    void given21Tickets_whenTheAdminOpensAllTicketsAndItsSecondPage_thenTheOldestIsAloneOnTheSecond() {
+    void given21Tickets_whenTheAdminOpensAllTicketsAndItsSecondPage_thenTheOldestIsAloneOnTheSecond(
+            WicketTester tester) {
         // given
         for (int day = 21; day >= 1; day--) {
             createdDaysAgo(raise(PRIYA, "Ticket %02d".formatted(22 - day), "Plumbing"), day);
         }
 
         // when
-        var firstPage = render(ADMIN, AllTicketsPage.class, new PageParameters());
-        var secondPage = render(ADMIN, AllTicketsPage.class, new PageParameters().set("page", 1));
+        var firstPage = render(tester, ADMIN, AllTicketsPage.class, new PageParameters());
+        var secondPage = render(tester, ADMIN, AllTicketsPage.class, new PageParameters().set("page", 1));
 
         // then
         assertThat(firstPage).contains(">Ticket 21<", ">Ticket 02<").doesNotContain(">Ticket 01<");
@@ -1434,16 +1431,11 @@ class TicketsTests extends BaseIT {
     }
 
     /** The page as the user's browser shows it. */
-    String render(SecurityUser user, Class<? extends Page> page, PageParameters parameters) {
+    String render(WicketTester tester, SecurityUser user, Class<? extends Page> page, PageParameters parameters) {
         signInAs(user);
-        var tester = new BrowserLikeWicketTester(applicationContext);
-        try {
-            tester.startPage(page, parameters);
-            tester.assertRenderedPage(page);
-            return tester.getLastResponseAsString();
-        } finally {
-            tester.destroy();
-        }
+        tester.startPage(page, parameters);
+        tester.assertRenderedPage(page);
+        return tester.getLastResponseAsString();
     }
 
     /** Runs the action signed in as the user, then signs them out again. */

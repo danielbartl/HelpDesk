@@ -43,8 +43,14 @@ Thymeleaf remains only for the emails (`templates/email`).
   that post to Spring Security). Move something there when a second page needs it.
 - **Error pages are Shadwick's** (`/errors/403`, `/404`, `/500`), shown by the servlet container; HelpDesk words
   Shadwick's texts in `HelpDeskWicketApplication.properties`, which Shadwick reads before its own.
+- **Wicket is wired by the Wicket Spring Boot starter** (`dev.jbaby:wicket-spring-boot-starter`, `wicket.*`
+  properties): it registers `HelpDeskWicketApplication` (a Spring `@Component`) as the filter, injects `@SpringBean`s,
+  and fits Wicket to Spring Security (CSRF for Wicket's calls, resource isolation, public Wicket resources).
 - **Refusals and missing records are exceptions**: a page throws `AccessDeniedException` when the user may not open
-  it, and lets the use case's `ResourceNotFoundException` through; `HelpDeskExceptionMapper` answers 403 and 404.
-- Page tests use wicket-testkit with `BrowserLikeWicketTester` and locate by label or `wicket:id`, so keep ids stable.
+  it, and lets the use case's `ResourceNotFoundException` (`@ResponseStatus(NOT_FOUND)`) through. The starter hands a
+  refusal back to Spring Security (403, or sign-in for a visitor) and answers the other with 404.
+- Page tests take a `WicketTester` parameter (the starter's `WicketTesterExtension`, on `BaseIT`), wrap it with
+  `WicketTestkit.of(tester).sameOrigin()` so forms pass Wicket's resource isolation, and locate by label or
+  `wicket:id`, so keep ids stable.
 - Themes are `static/css/themes/<app.theme>.css`: shadcn tokens plus a few rules on Shadwick's `sw-` classes. The
   skin (`app.skin`, `APP_SKIN`) picks Shadwick's component shapes.

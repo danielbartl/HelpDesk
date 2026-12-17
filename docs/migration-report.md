@@ -7,10 +7,20 @@ says what happened in HelpDesk and what would fix it. Kept up to date slice by s
 `assistant`, and `home` and `shell` (landing, home, sign-in and error pages). Shadleaf, htmx and the Thymeleaf
 layouts are gone; Thymeleaf renders only the emails.
 
-Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.0.0, Shadwick 0.4.0 (was 0.3.0), wicket-testkit 0.4.0,
-fullstack4j skill (starters 0.7.0 not used), JDK 25.
+Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.1.0 (was 11.0.0), Shadwick 0.4.0 (was 0.3.0), the
+Wicket Spring Boot starter 0.4.0 (was wired by hand), wicket-testkit 0.5.0 (was 0.4.0), fullstack4j skill (starters
+0.7.0 not used), JDK 25.
 
 ## fullstack4j
+
+**Status (2026-12-17):** the Wicket Spring Boot starter 0.4.0 (Wicket 11.1, Spring Boot 4.2), which the fullstack4j
+starter builds on, closes F2 (it brings Objenesis), F3 (a filter name per context), F5 and F5a (with Spring Security
+it exempts Wicket's listener calls from CSRF, installs the resource isolation listener, makes Wicket's resources
+public and hands refusals back to Spring Security), F6a (`@ResponseStatus` and `ResponseStatusException` answer with
+their status) and F8 for `wicket-*` jars, and documents F6. HelpDesk now uses it directly and lost `WicketConfig`'s
+filter, the CSRF exemption and its path list, `HelpDeskExceptionMapper` and the Objenesis dependency; only the error
+page mapping and the DevTools line for Shadwick's jar stay. F1, F4, F7 and F9 remain, for the fullstack4j starter and
+skill.
 
 ### F1 — Starters can't be used with Shadwick or with JPA (improvement)
 `fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`
@@ -317,6 +327,10 @@ with `SwMessageInput.required` now, or calls `setRequired(true)`. Still missing 
 
 ## wicket-testkit
 
+**Status (2026-12-17):** wicket-testkit 0.5.0 closes T1–T6: `sameOrigin()`, `assertStatus`, `texts`, `assertText`
+and `assertNoText`, `FormHelper.attach`, the starter's test coordinates in the guide, and the typed lookup by label
+in `byLabel`'s Javadoc. HelpDesk uses them; `BrowserLikeWicketTester` is gone.
+
 ### T1 — Form submits refused by Wicket's resource isolation (feature)
 With `ResourceIsolationRequestCycleListener` installed (F5), every form submit from `WicketTester` gets 403: tester
 requests carry no `Sec-Fetch-Site` or `Origin` header, which the listener treats as unknown and aborts.
@@ -378,9 +392,6 @@ setting authoritative.
 
 ## HelpDesk: temporary state to clean up
 
-- The Wicket paths in `HelpDeskWicketApplication.PATHS` stay an explicit list rather than `/*`: the Spring CSRF
-  exemption is derived from them (`WicketConfig.wicketRequests()`), and with `/*` it would cover Spring Security's
-  `/logout` too.
 - `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts
   BCE `entity` packages.
 - The tests outside the ported pages (`AccessPolicyTests`, `AuthorizationTests`, `KnowledgeBaseTests`,

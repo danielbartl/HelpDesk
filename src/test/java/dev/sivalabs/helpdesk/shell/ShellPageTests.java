@@ -2,8 +2,8 @@ package dev.sivalabs.helpdesk.shell;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.BrowserLikeWicketTester;
 import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
 import dev.sivalabs.helpdesk.home.boundary.HomePage;
 import dev.sivalabs.helpdesk.shell.boundary.LoginPage;
@@ -17,8 +17,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.test.context.jdbc.Sql;
@@ -35,19 +33,16 @@ class ShellPageTests extends BaseIT {
     static final SecurityUser PRIYA = new SecurityUser(900L, "Priya Nair", "priya@example.com", "x", Role.ROLE_USER);
     static final SecurityUser RAVI = new SecurityUser(901L, "Ravi Kumar", "ravi@example.com", "x", Role.ROLE_STAFF);
 
-    @Autowired
-    ApplicationContext applicationContext;
-
     WicketTester tester;
 
     @BeforeEach
-    void openABrowser() {
-        tester = new BrowserLikeWicketTester(applicationContext);
+    void openABrowser(WicketTester tester) {
+        this.tester = tester;
+        WicketTestkit.of(tester).sameOrigin();
     }
 
     @AfterEach
     void closeTheBrowser() {
-        tester.destroy();
         TestSecurityContextHolder.clearContext();
     }
 
