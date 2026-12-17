@@ -10,8 +10,8 @@ import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.shadwick.components.SwTable;
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
+import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.staff.boundary.AddStaffMemberPage;
 import dev.sivalabs.helpdesk.staff.boundary.EditStaffMemberPage;
 import dev.sivalabs.helpdesk.staff.boundary.StaffPage;
@@ -52,7 +52,7 @@ class StaffPageTests extends BaseIT {
     StaffService staff;
 
     @Autowired
-    CategoryAPI categories;
+    CategoryCatalog categories;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -281,7 +281,7 @@ class StaffPageTests extends BaseIT {
                 category(name).id()));
     }
 
-    CategoryDto category(String name) {
+    Category category(String name) {
         return categories.findAllCategories().stream()
                 .filter(category -> category.name().equals(name))
                 .findFirst()

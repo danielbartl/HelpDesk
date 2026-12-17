@@ -60,7 +60,7 @@
 ///
 /// ## Calls
 /// - `KnowledgeBaseAPI` from `knowledgebase`: the sections closest to a question (R1.1)
-/// - `CategoryAPI` from `categories`: the active categories (R3.1, R3.4)
+/// - `CategoryCatalog` (control) from `categories`: the active categories (R3.1, R3.4)
 /// - `TicketAPI` from `tickets`: creating a drafted ticket (R3.5, R3.8)
 /// - `AccessPolicy` from `users`: who may raise tickets (R3.1, R3.2, R3.9)
 ///

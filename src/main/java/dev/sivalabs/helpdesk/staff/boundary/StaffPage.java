@@ -6,8 +6,8 @@ import dev.jbaby.shadwick.behaviors.ButtonBehavior;
 import dev.jbaby.shadwick.components.SwBadge;
 import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.shadwick.components.SwTable;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
+import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shell.boundary.ActiveBadge;
 import dev.sivalabs.helpdesk.shell.boundary.AddLink;
 import dev.sivalabs.helpdesk.shell.boundary.DateLabel;
@@ -39,7 +39,7 @@ public class StaffPage extends HelpDeskPage {
     private StaffService staffService;
 
     @SpringBean
-    private CategoryAPI categoryAPI;
+    private CategoryCatalog categoryCatalog;
 
     private IModel<List<StaffMember>> staffMembers;
 
@@ -64,7 +64,7 @@ public class StaffPage extends HelpDeskPage {
         super.onInitialize();
         staffMembers = LoadableDetachableModel.of(() -> staffService.findStaffMembers());
         categoryNames = LoadableDetachableModel.of(() ->
-                categoryAPI.findAllCategories().stream().collect(Collectors.toMap(CategoryDto::id, CategoryDto::name)));
+                categoryCatalog.findAllCategories().stream().collect(Collectors.toMap(Category::id, Category::name)));
         add(addLink(), table(rows()), empty());
     }
 

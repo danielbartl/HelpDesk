@@ -1,6 +1,4 @@
-/// What other slices and the application may use: the direct-call API with its records, and the pages.
-/// The slice's `control` and `entity` packages stay hidden; Spring Modulith's `verify()` enforces it.
-@NamedInterface("boundary")
+/// The categories pages and the facade they call. Nothing outside the component uses them: the pages are mounted
+/// through {@link dev.sivalabs.helpdesk.categories.boundary.CategoryPageMounts}, and other components call
+/// `control`.
 package dev.sivalabs.helpdesk.categories.boundary;
-
-import org.springframework.modulith.NamedInterface;

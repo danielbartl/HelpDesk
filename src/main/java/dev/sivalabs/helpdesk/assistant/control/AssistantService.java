@@ -4,7 +4,7 @@ import dev.sivalabs.helpdesk.assistant.entity.ChatTurn;
 import dev.sivalabs.helpdesk.assistant.entity.Conversation;
 import dev.sivalabs.helpdesk.assistant.entity.PendingReply;
 import dev.sivalabs.helpdesk.assistant.entity.TicketDraft;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.knowledgebase.KnowledgeBaseAPI;
 import dev.sivalabs.helpdesk.knowledgebase.KnowledgeSnippet;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
@@ -81,7 +81,7 @@ public class AssistantService {
     private final ChatClient chatClient;
     private final KnowledgeBaseAPI knowledgeBase;
     private final TicketAPI ticketAPI;
-    private final CategoryAPI categoryAPI;
+    private final CategoryCatalog categoryCatalog;
     private final AccessPolicy accessPolicy;
     private final TaskExecutor executor;
 
@@ -89,13 +89,13 @@ public class AssistantService {
             ChatClient.Builder chatClientBuilder,
             KnowledgeBaseAPI knowledgeBase,
             TicketAPI ticketAPI,
-            CategoryAPI categoryAPI,
+            CategoryCatalog categoryCatalog,
             AccessPolicy accessPolicy,
             @Qualifier("applicationTaskExecutor") TaskExecutor executor) {
         this.chatClient = chatClientBuilder.build();
         this.knowledgeBase = knowledgeBase;
         this.ticketAPI = ticketAPI;
-        this.categoryAPI = categoryAPI;
+        this.categoryCatalog = categoryCatalog;
         this.accessPolicy = accessPolicy;
         this.executor = executor;
     }
@@ -129,7 +129,7 @@ public class AssistantService {
     private ChatTurn answer(PendingReply question, Object principal) {
         try {
             var snippets = knowledgeBase.search(question.question(), CONTEXT_SECTIONS);
-            var tools = canCreateTickets(principal) ? new TicketTools(categoryAPI) : null;
+            var tools = canCreateTickets(principal) ? new TicketTools(categoryCatalog) : null;
             var prompt = chatClient
                     .prompt()
                     .system(SYSTEM_PROMPT.formatted(

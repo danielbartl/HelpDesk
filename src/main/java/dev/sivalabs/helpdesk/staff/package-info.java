@@ -66,7 +66,7 @@
 ///
 /// ## Calls
 /// - `UserAPI` from `users`: the accounts (R1, R2, R3, R4)
-/// - `CategoryAPI` from `categories`: the category names and which are active (R1.2, R3.3)
+/// - `CategoryCatalog` (control) from `categories`: the category names and which are active (R1.2, R3.3)
 ///
 /// ## Entities
 /// - `StaffProfileEntity`: a staff member's mobile and permanent address, keyed by their user

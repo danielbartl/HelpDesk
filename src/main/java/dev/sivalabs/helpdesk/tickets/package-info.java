@@ -142,7 +142,7 @@
 /// - listens to `StaffDeactivatedEvent` from `staff`, within the deactivating transaction (R9)
 ///
 /// ## Calls
-/// - `CategoryAPI` from `categories`: category names and which are active (R1.6, R3.5, R7.3)
+/// - `CategoryCatalog` (control) from `categories`: category names and which are active (R1.6, R3.5, R7.3)
 /// - `StaffAPI` from `staff`: who handles a category and who is active staff (R1.2, R6.3, R9.1)
 /// - `UserAPI` from `users`: the names of raisers, assignees and comment authors (R3.5, R4.1, R8.1)
 /// - `AccessPolicy` from `users`: who may view, change, assign and comment (R3.9, R4, R5.6, R6.5, R7.5, R8.4)

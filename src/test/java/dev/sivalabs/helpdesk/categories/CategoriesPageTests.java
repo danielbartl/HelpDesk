@@ -7,9 +7,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
+import dev.sivalabs.helpdesk.categories.boundary.Categories;
 import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
 import dev.sivalabs.helpdesk.categories.boundary.CategoryFormPage;
-import dev.sivalabs.helpdesk.categories.control.CategoryService;
 import dev.sivalabs.helpdesk.categories.entity.Category;
 import java.util.List;
 import org.apache.wicket.markup.html.basic.Label;
@@ -34,7 +34,7 @@ import org.springframework.test.context.jdbc.Sql;
 @WithUserDetails(value = "admin@gmail.com", setupBefore = TestExecutionEvent.TEST_EXECUTION)
 class CategoriesPageTests extends BaseIT {
     @Autowired
-    CategoryService categories;
+    Categories categories;
 
     WicketTester tester;
     WicketTestkit page;

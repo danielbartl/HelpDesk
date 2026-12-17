@@ -1,6 +1,6 @@
 package dev.sivalabs.helpdesk.staff.control;
 
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.staff.entity.StaffCategoryRepository;
 import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
@@ -39,19 +39,19 @@ public class StaffService {
     private static final Logger LOG = LoggerFactory.getLogger(StaffService.class);
 
     private final UserAPI userAPI;
-    private final CategoryAPI categoryAPI;
+    private final CategoryCatalog categoryCatalog;
     private final StaffProfileRepository staffProfileRepository;
     private final StaffCategoryRepository staffCategoryRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     StaffService(
             UserAPI userAPI,
-            CategoryAPI categoryAPI,
+            CategoryCatalog categoryCatalog,
             StaffProfileRepository staffProfileRepository,
             StaffCategoryRepository staffCategoryRepository,
             ApplicationEventPublisher eventPublisher) {
         this.userAPI = userAPI;
-        this.categoryAPI = categoryAPI;
+        this.categoryCatalog = categoryCatalog;
         this.staffProfileRepository = staffProfileRepository;
         this.staffCategoryRepository = staffCategoryRepository;
         this.eventPublisher = eventPublisher;
@@ -109,7 +109,7 @@ public class StaffService {
         var assigned =
                 staffCategoryRepository.findCategoryIds(List.of(cmd.id())).getOrDefault(cmd.id(), Set.of());
         var allowed = new HashSet<>(assigned);
-        categoryAPI.findActiveCategories().forEach(c -> allowed.add(c.id()));
+        categoryCatalog.findActiveCategories().forEach(c -> allowed.add(c.id()));
         if (!allowed.containsAll(cmd.categoryIds())) {
             throw new InvalidCategoryException();
         }

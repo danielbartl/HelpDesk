@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
+import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.staff.boundary.StaffAPI;
 import dev.sivalabs.helpdesk.staff.control.CreateStaffCmd;
@@ -64,7 +64,7 @@ class StaffTests extends BaseIT {
     StaffAPI staffAPI;
 
     @Autowired
-    CategoryAPI categories;
+    CategoryCatalog categories;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -695,7 +695,7 @@ class StaffTests extends BaseIT {
                 category(name).id()));
     }
 
-    CategoryDto category(String name) {
+    Category category(String name) {
         return categories.findAllCategories().stream()
                 .filter(category -> category.name().equals(name))
                 .findFirst()

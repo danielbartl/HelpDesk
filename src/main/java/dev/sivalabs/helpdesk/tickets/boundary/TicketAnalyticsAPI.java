@@ -1,6 +1,6 @@
 package dev.sivalabs.helpdesk.tickets.boundary;
 
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.staff.boundary.StaffAPI;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
 import dev.sivalabs.helpdesk.tickets.entity.TicketRepository;
@@ -25,12 +25,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class TicketAnalyticsAPI {
     private final TicketRepository ticketRepository;
-    private final CategoryAPI categoryAPI;
+    private final CategoryCatalog categoryCatalog;
     private final StaffAPI staffAPI;
 
-    TicketAnalyticsAPI(TicketRepository ticketRepository, CategoryAPI categoryAPI, StaffAPI staffAPI) {
+    TicketAnalyticsAPI(TicketRepository ticketRepository, CategoryCatalog categoryCatalog, StaffAPI staffAPI) {
         this.ticketRepository = ticketRepository;
-        this.categoryAPI = categoryAPI;
+        this.categoryCatalog = categoryCatalog;
         this.staffAPI = staffAPI;
     }
 
@@ -52,7 +52,7 @@ public class TicketAnalyticsAPI {
         var priorities = Arrays.stream(TicketPriority.values())
                 .map(p -> new CountByGroup(p.name(), p.getLabel(), byPriority.getOrDefault(p, 0L)))
                 .toList();
-        List<CountByGroup> categories = categoryAPI.findAllCategories().stream()
+        List<CountByGroup> categories = categoryCatalog.findAllCategories().stream()
                 .filter(c -> c.active() || byCategory.containsKey(c.id()))
                 .map(c -> new CountByGroup(
                         c.id().toString(),

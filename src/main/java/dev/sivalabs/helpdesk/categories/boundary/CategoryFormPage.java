@@ -3,7 +3,7 @@ package dev.sivalabs.helpdesk.categories.boundary;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
 import dev.sivalabs.helpdesk.categories.control.CategoryNameAlreadyExistsException;
-import dev.sivalabs.helpdesk.categories.control.CategoryService;
+import dev.sivalabs.helpdesk.categories.entity.CategoryEntity;
 import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
 /** `add-category` without an {@code id} parameter, `update-category` with one; for ADMIN. */
 public class CategoryFormPage extends HelpDeskPage {
     @SpringBean
-    private CategoryService categoryService;
+    private Categories facade;
 
     private IModel<CategoryDetails> details;
 
@@ -72,12 +72,12 @@ public class CategoryFormPage extends HelpDeskPage {
     private Component name() {
         return Fields.text("name", "Name")
                 .setRequired(true)
-                .addValidator(StringValidator.maximumLength(CategoryService.MAX_NAME_LENGTH));
+                .addValidator(StringValidator.maximumLength(CategoryEntity.MAX_NAME_LENGTH));
     }
 
     private Component description() {
         return Fields.textArea("description", "Description")
-                .addValidator(StringValidator.maximumLength(CategoryService.MAX_DESCRIPTION_LENGTH));
+                .addValidator(StringValidator.maximumLength(CategoryEntity.MAX_DESCRIPTION_LENGTH));
     }
 
     private Component cancel() {
@@ -92,10 +92,10 @@ public class CategoryFormPage extends HelpDeskPage {
         var category = details.getObject();
         try {
             if (isNew()) {
-                categoryService.createCategory(category.name, category.description);
+                facade.createCategory(category.name, category.description);
                 getSession().success("Category created successfully");
             } else {
-                categoryService.updateCategory(idParameter(), category.name, category.description);
+                facade.updateCategory(idParameter(), category.name, category.description);
                 getSession().success("Category updated successfully");
             }
             setResponsePage(CategoriesPage.class);
@@ -109,7 +109,7 @@ public class CategoryFormPage extends HelpDeskPage {
     }
 
     private CategoryDetails load(long id) {
-        var category = categoryService.getCategory(id);
+        var category = facade.category(id);
         return new CategoryDetails(category.name(), category.description());
     }
 

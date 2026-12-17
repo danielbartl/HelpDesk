@@ -4,7 +4,6 @@ import dev.jbaby.shadwick.Sw;
 import dev.jbaby.shadwick.behaviors.ButtonBehavior;
 import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.shadwick.components.SwTable;
-import dev.sivalabs.helpdesk.categories.control.CategoryService;
 import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shell.boundary.ActiveBadge;
 import dev.sivalabs.helpdesk.shell.boundary.AddLink;
@@ -26,7 +25,7 @@ import org.apache.wicket.spring.injection.annot.SpringBean;
 public class CategoriesPage extends HelpDeskPage {
 
     @SpringBean
-    private CategoryService categoryService;
+    private Categories facade;
 
     private IModel<List<Category>> categories;
 
@@ -47,7 +46,7 @@ public class CategoriesPage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        categories = LoadableDetachableModel.of(() -> categoryService.findAllCategories());
+        categories = LoadableDetachableModel.of(() -> facade.findAllCategories());
         add(addLink(), table(rows()), empty());
     }
 
@@ -89,7 +88,7 @@ public class CategoriesPage extends HelpDeskPage {
 
     private Component toggle(Category category) {
         return new ToggleActiveForm("toggle", category.active(), () -> {
-            categoryService.setActive(category.id(), !category.active());
+            facade.setActive(category.id(), !category.active());
             getSession().success(category.active() ? "Category deactivated" : "Category activated");
             setResponsePage(CategoriesPage.class);
         });

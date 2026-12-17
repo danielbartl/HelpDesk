@@ -3,8 +3,8 @@ package dev.sivalabs.helpdesk.tickets.boundary;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
 import dev.jbaby.shadwick.components.form.SwFileDropzone;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
+import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
 import dev.sivalabs.helpdesk.shell.boundary.Fields;
@@ -48,7 +48,7 @@ public class NewTicketPage extends HelpDeskPage {
     private TicketService ticketService;
 
     @SpringBean
-    private CategoryAPI categoryAPI;
+    private CategoryCatalog categoryCatalog;
 
     @SpringBean
     private AccessPolicy accessPolicy;
@@ -104,15 +104,15 @@ public class NewTicketPage extends HelpDeskPage {
 
     /** The active categories: only those take new tickets. */
     private Component category() {
-        IModel<List<CategoryDto>> categories = LoadableDetachableModel.of(() -> categoryAPI.findActiveCategories());
+        IModel<List<Category>> categories = LoadableDetachableModel.of(() -> categoryCatalog.findActiveCategories());
         return Fields.select(
                 "categoryId",
                 "Category",
-                categories.map(active -> active.stream().map(CategoryDto::id).toList()),
+                categories.map(active -> active.stream().map(Category::id).toList()),
                 new LambdaChoiceRenderer<Long>(
                         id -> categories.getObject().stream()
                                 .filter(category -> category.id().equals(id))
-                                .map(CategoryDto::name)
+                                .map(Category::name)
                                 .findFirst()
                                 .orElse("#" + id),
                         String::valueOf),

@@ -5,10 +5,9 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.boundary.Categories;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.categories.control.CategoryNameAlreadyExistsException;
-import dev.sivalabs.helpdesk.categories.control.CategoryService;
 import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.users.Role;
@@ -39,10 +38,10 @@ class CategoriesTests extends BaseIT {
             List.of("Carpentry", "Electrical", "Gardening", "Housekeeping", "Lift Maintenance", "Plumbing", "Security");
 
     @Autowired
-    CategoryService categories;
+    Categories categories;
 
     @Autowired
-    CategoryAPI categoryAPI;
+    CategoryCatalog categoryCatalog;
 
     // R1: List categories
 
@@ -171,8 +170,8 @@ class CategoriesTests extends BaseIT {
         categories.updateCategory(plumbing.id(), "Plumbing and Water", "Pipes, taps and water supply");
 
         // then
-        assertThat(categories.getCategory(plumbing.id()).name()).isEqualTo("Plumbing and Water");
-        assertThat(categories.getCategory(plumbing.id()).description()).isEqualTo("Pipes, taps and water supply");
+        assertThat(categories.category(plumbing.id()).name()).isEqualTo("Plumbing and Water");
+        assertThat(categories.category(plumbing.id()).description()).isEqualTo("Pipes, taps and water supply");
     }
 
     @Test
@@ -188,7 +187,7 @@ class CategoriesTests extends BaseIT {
 
         // then
         assertThat(rejection).isInstanceOf(CategoryNameAlreadyExistsException.class);
-        assertThat(categories.getCategory(plumbing.id()).name()).isEqualTo("Plumbing");
+        assertThat(categories.category(plumbing.id()).name()).isEqualTo("Plumbing");
     }
 
     @Test
@@ -201,7 +200,7 @@ class CategoriesTests extends BaseIT {
         categories.updateCategory(plumbing.id(), plumbing.name().toUpperCase(), "");
 
         // then
-        assertThat(categories.getCategory(plumbing.id()).name()).isEqualTo("PLUMBING");
+        assertThat(categories.category(plumbing.id()).name()).isEqualTo("PLUMBING");
     }
 
     @Test
@@ -211,7 +210,7 @@ class CategoriesTests extends BaseIT {
         var unknownId = 9999L;
 
         // when
-        var outcome = catchThrowable(() -> categories.getCategory(unknownId));
+        var outcome = catchThrowable(() -> categories.category(unknownId));
 
         // then
         assertThat(outcome).isInstanceOf(ResourceNotFoundException.class);
@@ -243,10 +242,10 @@ class CategoriesTests extends BaseIT {
         categories.setActive(electrical.id(), false);
 
         // then
-        assertThat(categoryAPI.findActiveCategories())
-                .extracting(CategoryDto::name)
+        assertThat(categoryCatalog.findActiveCategories())
+                .extracting(Category::name)
                 .doesNotContain("Electrical");
-        assertThat(categoryAPI.isActiveCategory(electrical.id())).isFalse();
+        assertThat(categoryCatalog.isActiveCategory(electrical.id())).isFalse();
     }
 
     @Test
@@ -273,10 +272,10 @@ class CategoriesTests extends BaseIT {
         categories.setActive(electrical.id(), true);
 
         // then
-        assertThat(categoryAPI.findActiveCategories())
-                .extracting(CategoryDto::name)
+        assertThat(categoryCatalog.findActiveCategories())
+                .extracting(Category::name)
                 .contains("Electrical");
-        assertThat(categoryAPI.isActiveCategory(electrical.id())).isTrue();
+        assertThat(categoryCatalog.isActiveCategory(electrical.id())).isTrue();
     }
 
     // R5: Only an admin manages categories
@@ -307,7 +306,7 @@ class CategoriesTests extends BaseIT {
 
         // then
         assertThat(refusal).isInstanceOf(AccessDeniedException.class);
-        assertThat(categories.getCategory(plumbing.id()).name()).isEqualTo("Plumbing");
+        assertThat(categories.category(plumbing.id()).name()).isEqualTo("Plumbing");
     }
 
     @Test
@@ -322,7 +321,7 @@ class CategoriesTests extends BaseIT {
 
         // then
         assertThat(refusal).isInstanceOf(AccessDeniedException.class);
-        assertThat(categoryAPI.isActiveCategory(electrical.id())).isTrue();
+        assertThat(categoryCatalog.isActiveCategory(electrical.id())).isTrue();
     }
 
     @Test
@@ -337,7 +336,7 @@ class CategoriesTests extends BaseIT {
 
         // then
         assertThat(refusal).isInstanceOf(AccessDeniedException.class);
-        assertThat(categoryAPI.isActiveCategory(electrical.id())).isFalse();
+        assertThat(categoryCatalog.isActiveCategory(electrical.id())).isFalse();
     }
 
     @ParameterizedTest
@@ -376,11 +375,11 @@ class CategoriesTests extends BaseIT {
         deactivate("Carpentry");
 
         // when
-        var offered = categoryAPI.findActiveCategories();
+        var offered = categoryCatalog.findActiveCategories();
 
         // then
         assertThat(offered)
-                .extracting(CategoryDto::name)
+                .extracting(Category::name)
                 .containsExactly("Electrical", "Gardening", "Housekeeping", "Lift Maintenance", "Plumbing", "Security");
     }
 
@@ -391,7 +390,7 @@ class CategoriesTests extends BaseIT {
         var plumbing = category("Plumbing");
 
         // when
-        var active = categoryAPI.isActiveCategory(plumbing.id());
+        var active = categoryCatalog.isActiveCategory(plumbing.id());
 
         // then
         assertThat(active).isTrue();
@@ -404,7 +403,7 @@ class CategoriesTests extends BaseIT {
         var unknownId = 9999L;
 
         // when
-        var active = categoryAPI.isActiveCategory(unknownId);
+        var active = categoryCatalog.isActiveCategory(unknownId);
 
         // then
         assertThat(active).isFalse();

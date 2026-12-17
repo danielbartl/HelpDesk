@@ -1,7 +1,7 @@
 package dev.sivalabs.helpdesk.assistant.control;
 
 import dev.sivalabs.helpdesk.assistant.entity.TicketDraft;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,18 +16,18 @@ import org.springframework.ai.tool.annotation.ToolParam;
  * Bad input is reported back to the model as text, so it can ask the user to fix it.
  */
 class TicketTools {
-    private final CategoryAPI categoryAPI;
+    private final CategoryCatalog categoryCatalog;
     private final List<TicketDraft> drafts = new ArrayList<>();
 
-    TicketTools(CategoryAPI categoryAPI) {
-        this.categoryAPI = categoryAPI;
+    TicketTools(CategoryCatalog categoryCatalog) {
+        this.categoryCatalog = categoryCatalog;
     }
 
     record CategoryOption(Long id, String name, String description) {}
 
     @Tool(description = "List the active ticket categories, with the id to pass to proposeTicket.")
     List<CategoryOption> listCategories() {
-        return categoryAPI.findActiveCategories().stream()
+        return categoryCatalog.findActiveCategories().stream()
                 .map(c -> new CategoryOption(c.id(), c.name(), c.description()))
                 .toList();
     }
@@ -54,7 +54,7 @@ class TicketTools {
         } catch (IllegalArgumentException e) {
             return "Not proposed: the priority must be one of LOW, MEDIUM, HIGH, CRITICAL.";
         }
-        var category = categoryAPI.findActiveCategories().stream()
+        var category = categoryCatalog.findActiveCategories().stream()
                 .filter(c -> c.id().equals(categoryId))
                 .findFirst();
         if (category.isEmpty()) {

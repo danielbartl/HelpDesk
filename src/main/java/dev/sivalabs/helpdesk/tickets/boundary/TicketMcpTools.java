@@ -1,7 +1,7 @@
 package dev.sivalabs.helpdesk.tickets.boundary;
 
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
+import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.tickets.control.AddCommentCmd;
 import dev.sivalabs.helpdesk.tickets.control.CreateTicketCmd;
 import dev.sivalabs.helpdesk.tickets.control.InvalidTicketCategoryException;
@@ -38,12 +38,12 @@ class TicketMcpTools {
     static final int PAGE_SIZE = 20;
 
     private final TicketService ticketService;
-    private final CategoryAPI categoryAPI;
+    private final CategoryCatalog categoryCatalog;
     private final AccessPolicy accessPolicy;
 
-    TicketMcpTools(TicketService ticketService, CategoryAPI categoryAPI, AccessPolicy accessPolicy) {
+    TicketMcpTools(TicketService ticketService, CategoryCatalog categoryCatalog, AccessPolicy accessPolicy) {
         this.ticketService = ticketService;
-        this.categoryAPI = categoryAPI;
+        this.categoryCatalog = categoryCatalog;
         this.accessPolicy = accessPolicy;
     }
 
@@ -51,9 +51,9 @@ class TicketMcpTools {
     record TicketWithComments(TicketDetails ticket, List<CommentView> comments) {}
 
     @McpTool(name = "list_categories", description = "List the active ticket categories with their ids.")
-    public List<CategoryDto> listCategories() {
+    public List<Category> listCategories() {
         currentUser();
-        return categoryAPI.findActiveCategories();
+        return categoryCatalog.findActiveCategories();
     }
 
     @McpTool(name = "list_tickets", description = """

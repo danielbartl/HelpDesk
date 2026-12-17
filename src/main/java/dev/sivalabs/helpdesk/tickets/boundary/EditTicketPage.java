@@ -2,8 +2,8 @@ package dev.sivalabs.helpdesk.tickets.boundary;
 
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
+import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
@@ -42,7 +42,7 @@ public class EditTicketPage extends HelpDeskPage {
     private TicketService ticketService;
 
     @SpringBean
-    private CategoryAPI categoryAPI;
+    private CategoryCatalog categoryCatalog;
 
     @SpringBean
     private AccessPolicy accessPolicy;
@@ -104,14 +104,15 @@ public class EditTicketPage extends HelpDeskPage {
      * keep it (R7.2).
      */
     private Component category(Long current) {
-        IModel<List<CategoryDto>> categories = LoadableDetachableModel.of(() -> categoryAPI.findAllCategories().stream()
-                .filter(category -> category.active() || category.id().equals(current))
-                .sorted((a, b) -> Boolean.compare(a.active(), b.active()))
-                .toList());
+        IModel<List<Category>> categories =
+                LoadableDetachableModel.of(() -> categoryCatalog.findAllCategories().stream()
+                        .filter(category -> category.active() || category.id().equals(current))
+                        .sorted((a, b) -> Boolean.compare(a.active(), b.active()))
+                        .toList());
         return Fields.select(
                 "categoryId",
                 "Category",
-                categories.map(offered -> offered.stream().map(CategoryDto::id).toList()),
+                categories.map(offered -> offered.stream().map(Category::id).toList()),
                 new LambdaChoiceRenderer<Long>(
                         id -> categories.getObject().stream()
                                 .filter(category -> category.id().equals(id))

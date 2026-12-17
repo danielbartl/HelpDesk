@@ -7,8 +7,8 @@ import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.shadwick.components.TableQuery;
 import dev.jbaby.shadwick.components.form.BaseSwField;
 import dev.jbaby.shadwick.components.form.SwDropdownChoice;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
+import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.VisibleWhen;
@@ -48,7 +48,7 @@ public class AllTicketsPage extends HelpDeskPage {
     private TicketService ticketService;
 
     @SpringBean
-    private CategoryAPI categoryAPI;
+    private CategoryCatalog categoryCatalog;
 
     @SpringBean
     private StaffAPI staffAPI;
@@ -136,11 +136,11 @@ public class AllTicketsPage extends HelpDeskPage {
 
     /** Every category, an inactive one labelled so: tickets keep a category deactivated since. */
     private Component category() {
-        IModel<List<CategoryDto>> categories = LoadableDetachableModel.of(() -> categoryAPI.findAllCategories());
+        IModel<List<Category>> categories = LoadableDetachableModel.of(() -> categoryCatalog.findAllCategories());
         return filterField(Fields.select(
                 "category",
                 "Category",
-                categories.map(all -> all.stream().map(CategoryDto::id).toList()),
+                categories.map(all -> all.stream().map(Category::id).toList()),
                 new LambdaChoiceRenderer<Long>(
                         id -> categories.getObject().stream()
                                 .filter(category -> category.id().equals(id))

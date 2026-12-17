@@ -3,8 +3,8 @@ package dev.sivalabs.helpdesk.staff.boundary;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
 import dev.jbaby.shadwick.components.form.SwMultiCombobox;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
+import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
@@ -39,11 +39,11 @@ public class EditStaffMemberPage extends HelpDeskPage {
     private StaffService staffService;
 
     @SpringBean
-    private CategoryAPI categoryAPI;
+    private CategoryCatalog categoryCatalog;
 
     private IModel<Changes> changes;
 
-    private IModel<List<CategoryDto>> offeredCategories;
+    private IModel<List<Category>> offeredCategories;
 
     public EditStaffMemberPage(PageParameters parameters) {
         super(parameters);
@@ -108,7 +108,7 @@ public class EditStaffMemberPage extends HelpDeskPage {
         return new SwMultiCombobox<Long>(
                         "categoryIds",
                         offeredCategories.map(categories ->
-                                categories.stream().map(CategoryDto::id).toList()))
+                                categories.stream().map(Category::id).toList()))
                 .setChoiceId(String::valueOf)
                 .setDisplay(this::categoryLabel)
                 .setPlaceholder("Add a category")
@@ -144,8 +144,8 @@ public class EditStaffMemberPage extends HelpDeskPage {
      * Active categories, and the inactive ones the staff member handled when the page opened, so that saving other
      * changes doesn't drop them (R3.4).
      */
-    private IModel<List<CategoryDto>> offeredTo(List<Long> handled) {
-        return LoadableDetachableModel.of(() -> categoryAPI.findAllCategories().stream()
+    private IModel<List<Category>> offeredTo(List<Long> handled) {
+        return LoadableDetachableModel.of(() -> categoryCatalog.findAllCategories().stream()
                 .filter(category -> category.active() || handled.contains(category.id()))
                 .toList());
     }

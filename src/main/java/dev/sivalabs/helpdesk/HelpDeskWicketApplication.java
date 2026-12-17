@@ -8,13 +8,12 @@ import dev.jbaby.shadwick.pages.SwInternalErrorPage;
 import dev.jbaby.shadwick.pages.SwNotFoundPage;
 import dev.sivalabs.helpdesk.analytics.boundary.AnalyticsPage;
 import dev.sivalabs.helpdesk.assistant.boundary.AssistantPage;
-import dev.sivalabs.helpdesk.categories.boundary.CategoriesPage;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryFormPage;
 import dev.sivalabs.helpdesk.home.boundary.HomePage;
 import dev.sivalabs.helpdesk.home.boundary.LandingPage;
 import dev.sivalabs.helpdesk.residents.boundary.AddResidentPage;
 import dev.sivalabs.helpdesk.residents.boundary.ResidentsPage;
 import dev.sivalabs.helpdesk.shell.boundary.LoginPage;
+import dev.sivalabs.helpdesk.shell.boundary.PageMounts;
 import dev.sivalabs.helpdesk.staff.boundary.AddStaffMemberPage;
 import dev.sivalabs.helpdesk.staff.boundary.EditStaffMemberPage;
 import dev.sivalabs.helpdesk.staff.boundary.StaffPage;
@@ -25,6 +24,7 @@ import dev.sivalabs.helpdesk.tickets.boundary.MyTicketsPage;
 import dev.sivalabs.helpdesk.tickets.boundary.NewTicketPage;
 import dev.sivalabs.helpdesk.tickets.boundary.TicketImageResource;
 import dev.sivalabs.helpdesk.tickets.boundary.TicketPage;
+import java.util.List;
 import org.apache.wicket.Page;
 import org.apache.wicket.csp.CSPDirective;
 import org.apache.wicket.protocol.http.WebApplication;
@@ -48,11 +48,15 @@ public class HelpDeskWicketApplication extends WebApplication {
 
     private final @Nullable String theme;
     private final Skin skin;
+    private final List<PageMounts> pageMounts;
 
     public HelpDeskWicketApplication(
-            @Value("${app.theme:#{null}}") @Nullable String theme, @Value("${app.skin:vega}") String skin) {
+            @Value("${app.theme:#{null}}") @Nullable String theme,
+            @Value("${app.skin:vega}") String skin,
+            List<PageMounts> pageMounts) {
         this.theme = theme;
         this.skin = Skin.valueOf(skin.toUpperCase());
+        this.pageMounts = pageMounts;
     }
 
     /** The landing page at {@code /}, which sends a signed-in user on to {@code /home}. */
@@ -86,9 +90,6 @@ public class HelpDeskWicketApplication extends WebApplication {
         mountPage(ERROR_PAGES + "404", SwNotFoundPage.class);
         mountPage(ERROR_PAGES + "500", SwInternalErrorPage.class);
         mountPage("/admin/analytics", AnalyticsPage.class);
-        mountPage("/admin/categories", CategoriesPage.class);
-        mountPage("/admin/categories/new", CategoryFormPage.class);
-        mountPage("/admin/categories/${id}/edit", CategoryFormPage.class);
         mountPage("/admin/residents", ResidentsPage.class);
         mountPage("/admin/residents/new", AddResidentPage.class);
         mountPage("/admin/staff", StaffPage.class);
@@ -102,5 +103,7 @@ public class HelpDeskWicketApplication extends WebApplication {
         mountPage("/tickets/${id}", TicketPage.class);
         mountPage("/tickets/${id}/edit", EditTicketPage.class);
         mountResource("/tickets/${id}/attachments/${attachmentId}", TicketImageResource.REFERENCE);
+        // the components whose boundaries mount their own pages, so that this class doesn't depend on them
+        pageMounts.forEach(mounts -> mounts.mount(this));
     }
 }

@@ -1,7 +1,7 @@
 package dev.sivalabs.helpdesk.tickets.control;
 
-import dev.sivalabs.helpdesk.categories.boundary.CategoryAPI;
-import dev.sivalabs.helpdesk.categories.boundary.CategoryDto;
+import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
+import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.staff.boundary.StaffAPI;
 import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
@@ -69,7 +69,7 @@ public class TicketService {
     public static final Sort DEFAULT_SORT = Sort.by(Sort.Order.desc("createdAt"));
 
     private final TicketRepository ticketRepository;
-    private final CategoryAPI categoryAPI;
+    private final CategoryCatalog categoryCatalog;
     private final UserAPI userAPI;
     private final StaffAPI staffAPI;
     private final AccessPolicy accessPolicy;
@@ -79,7 +79,7 @@ public class TicketService {
 
     TicketService(
             TicketRepository ticketRepository,
-            CategoryAPI categoryAPI,
+            CategoryCatalog categoryCatalog,
             UserAPI userAPI,
             StaffAPI staffAPI,
             AccessPolicy accessPolicy,
@@ -90,7 +90,7 @@ public class TicketService {
         this.attachmentRepository = attachmentRepository;
         this.ticketRepository = ticketRepository;
         this.commentRepository = commentRepository;
-        this.categoryAPI = categoryAPI;
+        this.categoryCatalog = categoryCatalog;
         this.userAPI = userAPI;
         this.staffAPI = staffAPI;
         this.accessPolicy = accessPolicy;
@@ -104,7 +104,7 @@ public class TicketService {
     @Transactional
     @PreAuthorize("@accessPolicy.canCreateTicket(principal)")
     public Long createTicket(@Valid CreateTicketCmd cmd) {
-        if (!categoryAPI.isActiveCategory(cmd.categoryId())) {
+        if (!categoryCatalog.isActiveCategory(cmd.categoryId())) {
             throw new InvalidTicketCategoryException(cmd.categoryId());
         }
         var imageTypes = TicketImages.validate(cmd.images());
@@ -186,7 +186,7 @@ public class TicketService {
                 .findById(id)
                 .filter(ticket -> accessPolicy.canViewTicket(principal, ticket.getCreatedBy(), ticket.getAssignedTo()))
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket #" + id + " not found"));
-        var category = categoryAPI.findAllCategories().stream()
+        var category = categoryCatalog.findAllCategories().stream()
                 .filter(c -> c.id().equals(t.getCategoryId()))
                 .map(TicketService::categoryLabel)
                 .findFirst()
@@ -302,7 +302,7 @@ public class TicketService {
         var t = ticketRepository
                 .findById(cmd.id())
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket #" + cmd.id() + " not found"));
-        if (!cmd.categoryId().equals(t.getCategoryId()) && !categoryAPI.isActiveCategory(cmd.categoryId())) {
+        if (!cmd.categoryId().equals(t.getCategoryId()) && !categoryCatalog.isActiveCategory(cmd.categoryId())) {
             LOG.warn("Update of ticket #{} refused: category {} is not active", cmd.id(), cmd.categoryId());
             throw new InvalidTicketCategoryException(cmd.categoryId());
         }
@@ -454,14 +454,14 @@ public class TicketService {
      * Tickets keep a category that is deactivated later (it only stops taking new tickets), labelled so
      * an ADMIN can recategorise them.
      */
-    private static String categoryLabel(CategoryDto c) {
+    private static String categoryLabel(Category c) {
         return c.active() ? c.name() : c.name() + " (inactive)";
     }
 
     /** Resolves category and user names with one lookup each for the whole page. */
     private Page<TicketSummary> toSummaries(Page<TicketEntity> page) {
-        var categoryNames = categoryAPI.findAllCategories().stream()
-                .collect(Collectors.toMap(CategoryDto::id, TicketService::categoryLabel));
+        var categoryNames = categoryCatalog.findAllCategories().stream()
+                .collect(Collectors.toMap(Category::id, TicketService::categoryLabel));
         var userIds = page.stream()
                 .flatMap(t -> Stream.of(t.getCreatedBy(), t.getAssignedTo()))
                 .filter(Objects::nonNull)

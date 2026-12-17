@@ -2,13 +2,16 @@
 /// > Keep the list of maintenance categories that tickets are filed under and staff members handle.
 ///
 /// ## Operations
-/// - `list-categories`: list every category, active or not (`CategoryService.findAllCategories`)
-/// - `add-category`: add a category with a name and an optional description (`CategoryService.createCategory`)
-/// - `update-category`: rename a category or change its description (`CategoryService.updateCategory`)
-/// - `deactivate-category`: stop offering a category for new tickets and staff (`CategoryService.setActive`)
-/// - `activate-category`: offer a deactivated category again (`CategoryService.setActive`)
+/// The pages reach the first five through the boundary's `Categories`, which adds the transaction and the ADMIN
+/// check; `CategoryCatalog` in `control` holds the rules, and other components call it directly.
+/// - `list-categories`: list every category, active or not (`Categories.findAllCategories`)
+/// - `add-category`: add a category with a name and an optional description (`Categories.createCategory`)
+/// - `update-category`: rename a category or change its description (`Categories.updateCategory`)
+/// - `deactivate-category`: stop offering a category for new tickets and staff (`Categories.setActive`)
+/// - `activate-category`: offer a deactivated category again (`Categories.setActive`)
 /// - `offer-categories`: tell other slices which categories exist and which are active
-///   (`CategoryAPI.findAllCategories`, `CategoryAPI.findActiveCategories`, `CategoryAPI.isActiveCategory`)
+///   (`CategoryCatalog.findAllCategories`, `CategoryCatalog.findActiveCategories`,
+///   `CategoryCatalog.isActiveCategory`, each a `Category` record)
 ///
 /// ## Requirements
 /// ### R1: List categories

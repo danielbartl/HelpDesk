@@ -21,14 +21,18 @@ import jakarta.persistence.Entity;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.springframework.data.repository.Repository;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Order(1)
 class ArchUnitTests {
@@ -187,6 +191,133 @@ class ArchUnitTests {
                 })
                 .allowEmptyShould(true)
                 .check(mainClasses);
+    }
+
+    // BCE on Spring Modulith, after airails' bce skill (Adam Bien): a business component (BC) is a module whose
+    // boundary is its entry point from outside the system (pages, endpoints, a facade with the transactions and the
+    // authorization), never used by another component; other components call its control and use its entity. The
+    // components listed here have moved; the rules apply to them until every component has.
+    private static final Set<String> BCE_COMPONENTS = Set.of("categories");
+
+    // Every page extends the shared layout: the one boundary other components' boundaries use.
+    private static final String LAYOUT = "shell";
+
+    private static final Pattern MEANINGLESS_SUFFIX = Pattern.compile(".*(Service|Impl|Manager|Creator|Control)");
+
+    @Test
+    void bceComponentsAreUsedThroughTheirControlAndEntityOnly() {
+        classes()
+                .should(new ArchCondition<>("use a BC's control and entity only, an entity only other entities") {
+                    @Override
+                    public void check(JavaClass clazz, ConditionEvents events) {
+                        for (Dependency dependency : clazz.getDirectDependenciesFromSelf()) {
+                            JavaClass target = dependency.getTargetClass();
+                            if (!isInModule(target)
+                                    || !BCE_COMPONENTS.contains(moduleOf(target))
+                                    || (isInModule(clazz) && moduleOf(clazz).equals(moduleOf(target)))) {
+                                continue;
+                            }
+                            var used = layerOf(target);
+                            if (used.equals("boundary")
+                                    || (layerOf(clazz).equals("entity") && !used.equals("entity"))) {
+                                events.add(SimpleConditionEvent.violated(
+                                        dependency, clazz.getName() + " uses " + target.getName() + " (" + used + ")"));
+                            }
+                        }
+                    }
+                })
+                .check(mainClasses());
+    }
+
+    @Test
+    void bceComponentsUseNoOtherBoundaryButTheLayout() {
+        classes()
+                .that(inABceComponent())
+                .should(new ArchCondition<>("use no other component's boundary but the layout's") {
+                    @Override
+                    public void check(JavaClass clazz, ConditionEvents events) {
+                        for (Dependency dependency : clazz.getDirectDependenciesFromSelf()) {
+                            JavaClass target = dependency.getTargetClass();
+                            if (isInModule(target)
+                                    && !moduleOf(target).equals(moduleOf(clazz))
+                                    && !moduleOf(target).equals(LAYOUT)
+                                    && layerOf(target).equals("boundary")) {
+                                events.add(SimpleConditionEvent.violated(
+                                        dependency, clazz.getName() + " uses the boundary type " + target.getName()));
+                            }
+                        }
+                    }
+                })
+                .allowEmptyShould(true)
+                .check(mainClasses());
+    }
+
+    @Test
+    void bceComponentsKeepTransactionsAndAuthorizationInTheirBoundary() {
+        classes()
+                .that(inABceComponent())
+                .and()
+                .resideOutsideOfPackage("..boundary..")
+                .should(new ArchCondition<>("declare no transaction and no authorization") {
+                    @Override
+                    public void check(JavaClass clazz, ConditionEvents events) {
+                        var annotated = clazz.isAnnotatedWith(Transactional.class)
+                                || clazz.isAnnotatedWith(PreAuthorize.class)
+                                || clazz.getMethods().stream()
+                                        .anyMatch(method -> method.isAnnotatedWith(Transactional.class)
+                                                || method.isAnnotatedWith(PreAuthorize.class));
+                        if (annotated) {
+                            events.add(SimpleConditionEvent.violated(
+                                    clazz, clazz.getName() + " declares a transaction or an authorization"));
+                        }
+                    }
+                })
+                .allowEmptyShould(true)
+                .check(mainClasses());
+    }
+
+    @Test
+    void bceComponentsNameTypesAfterTheirResponsibility() {
+        classes()
+                .that(inABceComponent())
+                .should(new ArchCondition<>("have no meaningless suffix such as Service or Impl") {
+                    @Override
+                    public void check(JavaClass clazz, ConditionEvents events) {
+                        if (MEANINGLESS_SUFFIX.matcher(clazz.getSimpleName()).matches()) {
+                            events.add(SimpleConditionEvent.violated(clazz, clazz.getName() + " has such a suffix"));
+                        }
+                    }
+                })
+                .allowEmptyShould(true)
+                .check(mainClasses());
+    }
+
+    @Test
+    void bceComponentsKeepPersistenceInTheirEntityLayer() {
+        classes()
+                .that(inABceComponent())
+                .and()
+                .areAnnotatedWith(Entity.class)
+                .or(inABceComponent().and(JavaClass.Predicates.assignableTo(Repository.class)))
+                .should()
+                .resideInAPackage("..entity")
+                .allowEmptyShould(true)
+                .check(mainClasses());
+    }
+
+    private static DescribedPredicate<JavaClass> inABceComponent() {
+        return new DescribedPredicate<>("are in a BCE component") {
+            @Override
+            public boolean test(JavaClass clazz) {
+                return isInModule(clazz)
+                        && BCE_COMPONENTS.contains(moduleOf(clazz))
+                        && !clazz.getSimpleName().equals("package-info");
+            }
+        };
+    }
+
+    private static JavaClasses mainClasses() {
+        return new ClassFileImporter().withImportOption(new DoNotIncludeTests()).importPackages(BASE_PACKAGE);
     }
 
     private static int rank(String layer) {
