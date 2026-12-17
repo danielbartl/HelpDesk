@@ -18,9 +18,12 @@ A BC is a Spring Modulith module: a direct subpackage of the application's packa
 - **Calls between BCs** go to control and use entity types. They run in the caller's transaction, and the caller's
   boundary has already checked who may do what. `tickets`, `staff` and `assistant` now call `CategoryCatalog` and
   receive `Category` records. `CategoryAPI` and `CategoryDto` are gone.
-- **Events**: control publishes them, the record lives in entity, exposed on its own (`@NamedInterface("events")`),
-  and a listening BC handles it in its control. `staff` → `tickets` (`StaffDeactivatedEvent`) had this shape
-  already.
+- **Events**: control publishes them, and the record lives in entity, exposed on its own
+  (`@NamedInterface("events")`). The listening BC receives one in its **boundary**: bce counts another system or a
+  schedule as an outside actor, and keeps transactions "never in control or entity", while
+  `@ApplicationModuleListener` opens one. The listener calls control, as a page does. `staff` → `tickets`
+  (`StaffDeactivatedEvent`) has the publishing side in this shape already; `TicketService.onStaffDeactivated` moves to
+  tickets' boundary in step 6.
 - **Mounting pages**: Spring Modulith checks the root package too, so the Wicket application can no longer mount
   pages from a boundary that isn't exposed. Each BC's boundary contributes a `PageMounts` bean
   (`shell.boundary.PageMounts`), and `HelpDeskWicketApplication` calls every one in `init()`.
