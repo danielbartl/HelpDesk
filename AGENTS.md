@@ -74,5 +74,15 @@ PostgreSQL (the JPA add-on, with Spring Modulith's event publication registry). 
 - Page tests take a `WicketTester` parameter (the starter's `WicketTesterExtension`, on `BaseIT`), wrap it with
   `WicketTestkit.of(tester).sameOrigin()` so forms pass Wicket's resource isolation, and locate by label or
   `wicket:id`, so keep ids stable.
+- **Sample data is test code**: `SampleData` creates residents, staff, and tickets in every status through the
+  facades, signed in with `SignedInAs` as the person who may act, from the test starter's seeded `Faker` and
+  `src/test/resources/faker/tickets.yml`. `TestApplication` (`./mvnw spring-boot:test-run`) starts with it and the
+  sketch toolbar, on Testcontainers only; never seed the compose database. Requirement tests keep `test-data.sql` and
+  literal values. Time comes from the `Clock` bean, which `SampleData` replaces with a `SampleClock`.
+- **The system document**: `./mvnw verify -Dfullstack4j.docs` writes `target/fullstack4j-docs/` from the briefs in
+  `docs/briefs/`, the specs and the test results, with screenshots from `ScreenTourTests` and
+  `BlankSlateScreenTourTests` (Playwright; install the browser once with
+  `./mvnw exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"`).
+  Add a tour stop for a new page with an id or a form state worth showing.
 - Themes are `static/css/themes/<app.theme>.css`: shadcn tokens plus a few rules on Shadwick's `sw-` classes. The
   skin (`app.skin`, `APP_SKIN`) picks Shadwick's component shapes.

@@ -1,0 +1,15 @@
+# HelpDesk's own words, for the sample data: faker.resolve("tickets.problems.plumbing")
+en:
+  faker:
+    tickets:
+      problems:
+        plumbing: ["Kitchen tap drips all night", "Blocked drain in the shower", "Low water pressure on the top floor", "Leak under the bathroom sink", "Toilet keeps running"]
+        electrical: ["Corridor lights flickering", "Socket in the living room sparks", "Power cut in block B", "Stairwell light out", "Doorbell stopped working"]
+        carpentry: ["Front door does not close", "Wardrobe hinge broken", "Window frame swollen after the rain", "Loose handrail on the stairs"]
+        housekeeping: ["Bins not collected this week", "Lobby floor not cleaned", "Litter around the playground", "Lift car smells of smoke"]
+        security: ["Gate barrier stuck open", "CCTV camera by the car park is dark", "Access card reader refuses cards", "Side gate lock broken"]
+        lift_maintenance: ["Lift stops between floors", "Lift door closes too fast", "Lift makes a grinding noise", "Lift button for floor 7 does not light"]
+        gardening: ["Hedge blocking the footpath", "Fallen branch on the lawn", "Sprinklers flooding the path", "Dead tree by the entrance"]
+      place: ["Block A", "Block B", "Block C", "the clubhouse", "the car park", "the playground", "the main gate"]
+      detail: ["It started yesterday evening.", "It has been like this for a week.", "My neighbours noticed it too.", "It gets worse when it rains.", "Please come before the weekend if you can."]
+      reply: ["I will look at it tomorrow morning.", "Parts are ordered; they should arrive this week.", "Fixed for now; please tell us if it comes back.", "Could you send a photo?"]

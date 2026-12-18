@@ -30,6 +30,16 @@ with the JPA and Shadwick add-ons (built against 0.8.0-SNAPSHOT until the releas
 and its own BCE rules and the DevTools line for Shadwick's jar are gone. The JPA add-on brings Spring Modulith's event
 publication registry, whose table `V006__create_event_publication_table.sql` creates.
 
+**Status (2026-12-18, later):** 0.8.0 also brings interface first, and HelpDesk uses it. The briefs moved to
+`docs/briefs/`. `SampleData` (test code) fills the Testcontainers database through the facades, signed in as the
+person who may act, with Datafaker's seeded `Faker` and HelpDesk's words in `faker/tickets.yml`; a `SampleClock`
+spreads the month, which needed time from a `Clock` bean (JPA auditing's `DateTimeProvider` and `TicketDesk`'s status
+times). `./mvnw spring-boot:test-run` starts with it and the sketch toolbar (sign in as resident, staff member or
+administrator). `./mvnw verify -Dfullstack4j.docs` writes the system document to `target/fullstack4j-docs`, with
+screenshots from `ScreenTourTests` and `BlankSlateScreenTourTests` (Playwright, test scope). The new rule that every
+facade method has a caller found nothing in HelpDesk. The document shows one gap: `notifications` has no
+requirements.
+
 ### F1 — Starters can't be used with Shadwick or with JPA (improvement)
 `fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`
 0.3.0, all on Wicket 10.11.0. Shadwick needs Wicket 11, and HelpDesk keeps PostgreSQL/JPA, so the starters can't be

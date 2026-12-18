@@ -30,7 +30,7 @@ import dev.sivalabs.helpdesk.users.control.AuthUtils;
 import dev.sivalabs.helpdesk.users.control.UserAccounts;
 import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import jakarta.validation.Valid;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -80,6 +80,7 @@ public class TicketDesk {
     private final CommentRepository commentRepository;
     private final ApplicationEventPublisher ticketEvents;
     private final TicketAttachmentRepository attachmentRepository;
+    private final Clock clock;
 
     TicketDesk(
             TicketRepository ticketRepository,
@@ -89,7 +90,9 @@ public class TicketDesk {
             AccessPolicy accessPolicy,
             CommentRepository commentRepository,
             ApplicationEventPublisher ticketEvents,
-            TicketAttachmentRepository attachmentRepository) {
+            TicketAttachmentRepository attachmentRepository,
+            Clock clock) {
+        this.clock = clock;
         this.ticketEvents = ticketEvents;
         this.attachmentRepository = attachmentRepository;
         this.ticketRepository = ticketRepository;
@@ -239,7 +242,7 @@ public class TicketDesk {
             throw new InvalidStatusTransitionException(
                     "A ticket that is " + expected.getLabel() + " cannot be moved to " + target.getLabel());
         }
-        var now = Instant.now();
+        var now = clock.instant();
         switch (target) {
             case RESOLVED -> t.setResolvedAt(now);
             case CLOSED -> t.setClosedAt(now);

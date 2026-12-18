@@ -211,6 +211,12 @@
             <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The screenshot add-on of fullstack4j: ScreenTourTests, for ./mvnw verify -Dfullstack4j.docs -->
+        <dependency>
+            <groupId>com.microsoft.playwright</groupId>
+            <artifactId>playwright</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>dev.jbaby</groupId>
             <artifactId>fullstack4j-spring-boot-starter-test</artifactId>
