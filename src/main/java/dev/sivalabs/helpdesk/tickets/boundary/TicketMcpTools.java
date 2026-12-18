@@ -7,14 +7,14 @@ import dev.sivalabs.helpdesk.tickets.control.CreateTicketCmd;
 import dev.sivalabs.helpdesk.tickets.control.InvalidTicketCategoryException;
 import dev.sivalabs.helpdesk.tickets.control.TicketFilter;
 import dev.sivalabs.helpdesk.tickets.control.TicketScope;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.entity.CommentView;
 import dev.sivalabs.helpdesk.tickets.entity.TicketDetails;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
+import dev.sivalabs.helpdesk.tickets.entity.TicketRange;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatus;
 import dev.sivalabs.helpdesk.tickets.entity.TicketSummary;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
@@ -22,14 +22,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 /**
  * Ticket operations as MCP tools, served at {@code /mcp} to clients that sign in with HTTP Basic. Each tool runs as
- * the signed-in user and goes through the same {@link AccessPolicy} rules and {@link TicketService} methods as the
+ * the signed-in user and goes through the same {@link AccessPolicy} rules and {@link Tickets} methods as the
  * web pages: a ticket the user may not view is reported as not found.
  */
 @Component
@@ -37,12 +36,12 @@ class TicketMcpTools {
     private static final Logger LOG = LoggerFactory.getLogger(TicketMcpTools.class);
     static final int PAGE_SIZE = 20;
 
-    private final TicketService ticketService;
+    private final Tickets tickets;
     private final CategoryCatalog categoryCatalog;
     private final AccessPolicy accessPolicy;
 
-    TicketMcpTools(TicketService ticketService, CategoryCatalog categoryCatalog, AccessPolicy accessPolicy) {
-        this.ticketService = ticketService;
+    TicketMcpTools(Tickets tickets, CategoryCatalog categoryCatalog, AccessPolicy accessPolicy) {
+        this.tickets = tickets;
         this.categoryCatalog = categoryCatalog;
         this.accessPolicy = accessPolicy;
     }
@@ -68,22 +67,19 @@ class TicketMcpTools {
             @McpToolParam(description = "Page number, starting at 0", required = false) @Nullable Integer page) {
         var user = currentUser();
         var parsedStatus = status == null || status.isBlank() ? null : parseStatus(status);
-        var pageable = PageRequest.of(page == null || page < 0 ? 0 : page, PAGE_SIZE, TicketService.DEFAULT_SORT);
+        var range = new TicketRange(page == null || page < 0 ? 0 : page, PAGE_SIZE, null, false);
         if (accessPolicy.canViewAllTickets(user)) {
             var filter = TicketFilter.parse(status, null, null, null);
-            return ticketService.findAllTickets(filter, pageable).getContent();
+            return tickets.findAllTickets(filter, range).tickets();
         }
         var scope = accessPolicy.canViewAssignedTickets(user) ? TicketScope.ASSIGNED_TO : TicketScope.RAISED_BY;
-        return ticketService
-                .findTickets(scope, user.getId(), parsedStatus, pageable)
-                .getContent();
+        return tickets.findTickets(scope, user.getId(), parsedStatus, range).tickets();
     }
 
     @McpTool(name = "get_ticket", description = "Get a ticket's details and comments.")
     public TicketWithComments getTicket(@McpToolParam(description = "Ticket number") Long ticketId) {
         var user = currentUser();
-        return new TicketWithComments(
-                ticketService.getTicket(ticketId, user), ticketService.findComments(ticketId, user));
+        return new TicketWithComments(tickets.getTicket(ticketId, user), tickets.findComments(ticketId, user));
     }
 
     @McpTool(name = "create_ticket", description = """
@@ -103,10 +99,10 @@ class TicketMcpTools {
         requireText(description, "description", 5000);
         var parsedPriority = parse(TicketPriority.class, priority, "priority");
         try {
-            var id = ticketService.createTicket(
+            var id = tickets.createTicket(
                     new CreateTicketCmd(title, description, parsedPriority, categoryId, user.getId()));
             LOG.info("Ticket #{} created through MCP by user {}", id, user.getId());
-            return ticketService.getTicket(id, user);
+            return tickets.getTicket(id, user);
         } catch (InvalidTicketCategoryException e) {
             throw new IllegalArgumentException("Category " + categoryId + " is not an active category", e);
         }
@@ -121,8 +117,8 @@ class TicketMcpTools {
             @McpToolParam(description = "The comment, at most 2000 characters") String content) {
         var user = currentUser();
         requireText(content, "content", 2000);
-        ticketService.addComment(new AddCommentCmd(ticketId, user.getId(), content), user);
-        return ticketService.findComments(ticketId, user);
+        tickets.addComment(new AddCommentCmd(ticketId, user.getId(), content), user);
+        return tickets.findComments(ticketId, user);
     }
 
     @McpTool(name = "change_ticket_status", description = """
@@ -133,9 +129,9 @@ class TicketMcpTools {
             @McpToolParam(description = "The new status") String status) {
         var user = currentUser();
         var target = parseStatus(status);
-        var current = ticketService.getTicket(ticketId, user);
-        ticketService.changeStatus(ticketId, current.status(), target, user);
-        return ticketService.getTicket(ticketId, user);
+        var current = tickets.getTicket(ticketId, user);
+        tickets.changeStatus(ticketId, current.status(), target, user);
+        return tickets.getTicket(ticketId, user);
     }
 
     @McpTool(
@@ -148,9 +144,9 @@ class TicketMcpTools {
         if (!accessPolicy.canAssignTicket(user)) {
             throw new AccessDeniedException("Only administrators can assign tickets");
         }
-        ticketService.getTicket(ticketId, user);
-        ticketService.assignTicket(ticketId, staffId);
-        return ticketService.getTicket(ticketId, user);
+        tickets.getTicket(ticketId, user);
+        tickets.assignTicket(ticketId, staffId);
+        return tickets.getTicket(ticketId, user);
     }
 
     private static SecurityUser currentUser() {

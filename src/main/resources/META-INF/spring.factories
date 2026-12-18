@@ -1,2 +1,2 @@
 org.springframework.boot.EnvironmentPostProcessor=\
-dev.sivalabs.helpdesk.config.TimeZoneEnvironmentPostProcessor
+dev.sivalabs.helpdesk.TimeZoneEnvironmentPostProcessor

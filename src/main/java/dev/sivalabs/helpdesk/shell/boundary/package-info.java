@@ -1,4 +1,4 @@
-/// The layout the other slices' pages extend.
+/// The layout the other components' pages extend.
 @NamedInterface("boundary")
 package dev.sivalabs.helpdesk.shell.boundary;
 

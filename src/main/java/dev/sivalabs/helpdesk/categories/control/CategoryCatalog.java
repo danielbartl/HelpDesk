@@ -3,7 +3,6 @@ package dev.sivalabs.helpdesk.categories.control;
 import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.categories.entity.CategoryEntity;
 import dev.sivalabs.helpdesk.categories.entity.CategoryRepository;
-import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -79,6 +78,6 @@ public class CategoryCatalog {
     private CategoryEntity load(Long id) {
         return categoryRepository
                 .findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Category " + id + " not found"));
+                .orElseThrow(() -> new CategoryNotFoundException("Category " + id + " not found"));
     }
 }

@@ -12,10 +12,9 @@ import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
 import dev.sivalabs.helpdesk.staff.control.InvalidCategoryException;
-import dev.sivalabs.helpdesk.staff.control.StaffService;
 import dev.sivalabs.helpdesk.staff.control.UpdateStaffCmd;
 import dev.sivalabs.helpdesk.staff.entity.StaffMember;
-import dev.sivalabs.helpdesk.users.EmailAlreadyExistsException;
+import dev.sivalabs.helpdesk.users.control.EmailAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -36,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class EditStaffMemberPage extends HelpDeskPage {
     @SpringBean
-    private StaffService staffService;
+    private Staff staff;
 
     @SpringBean
     private CategoryCatalog categoryCatalog;
@@ -67,7 +66,7 @@ public class EditStaffMemberPage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        var member = staffService.getStaffMember(idParameter());
+        var member = staff.getStaffMember(idParameter());
         changes = new CompoundPropertyModel<>(new Changes(member));
         offeredCategories = offeredTo(List.copyOf(member.categoryIds()));
         add(card(form(name(), email(), mobile(), permanentAddress(), categories(), cancel(), save())));
@@ -128,7 +127,7 @@ public class EditStaffMemberPage extends HelpDeskPage {
 
     private void save(Form<?> form) {
         try {
-            staffService.updateStaffMember(changes.getObject().toCommand());
+            staff.updateStaffMember(changes.getObject().toCommand());
             getSession().success("Staff member updated successfully");
             setResponsePage(StaffPage.class);
         } catch (ConstraintViolationException rejection) {

@@ -9,8 +9,11 @@ import org.apache.wicket.Component;
 import org.apache.wicket.RestartResponseException;
 import org.apache.wicket.markup.html.link.ExternalLink;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.springframework.modulith.NamedInterface;
 
 /** What visitors see at the application's address; a signed-in user goes on to their home page. */
+// the application shows it at /, so the root package uses it; no other component does
+@NamedInterface("landing")
 public class LandingPage extends PublicPage {
 
     public LandingPage(PageParameters parameters) {

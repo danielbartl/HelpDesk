@@ -6,14 +6,14 @@ import static org.awaitility.Awaitility.await;
 
 import dev.sivalabs.helpdesk.BaseIT;
 import dev.sivalabs.helpdesk.FakeChatModel;
-import dev.sivalabs.helpdesk.assistant.control.AssistantService;
+import dev.sivalabs.helpdesk.assistant.boundary.Assistant;
+import dev.sivalabs.helpdesk.assistant.control.DraftNotFoundException;
 import dev.sivalabs.helpdesk.assistant.entity.ChatTurn;
 import dev.sivalabs.helpdesk.assistant.entity.Conversation;
 import dev.sivalabs.helpdesk.assistant.entity.TicketDraft;
-import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +39,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The assistant slice's requirements (see its {@code package-info.java}), one or more tests each; what the page shows
+ * The assistant component's requirements (see its {@code package-info.java}), one or more tests each; what the page shows
  * of them is in {@link AssistantPageTests}.
  *
  * <p>Every test starts with the seeded categories, all active, and the knowledge base loaded from the community's
@@ -58,7 +58,7 @@ class AssistantTests extends BaseIT {
              "priority": "high", "categoryId": 1}""";
 
     @Autowired
-    AssistantService assistant;
+    Assistant assistant;
 
     @Autowired
     FakeChatModel chatModel;
@@ -406,7 +406,7 @@ class AssistantTests extends BaseIT {
         var elsewhere = "00000000-0000-0000-0000-000000000000";
 
         // when / then
-        assertThatThrownBy(() -> createTicket(PRIYA, elsewhere)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> createTicket(PRIYA, elsewhere)).isInstanceOf(DraftNotFoundException.class);
         assertThat(ticketCount()).isZero();
     }
 

@@ -2,8 +2,6 @@ package dev.sivalabs.helpdesk.tickets.boundary;
 
 import static dev.sivalabs.helpdesk.shell.boundary.SignedIn.principal;
 
-import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import java.time.Duration;
 import org.apache.wicket.injection.Injector;
 import org.apache.wicket.request.http.WebResponse;
@@ -14,6 +12,8 @@ import org.apache.wicket.request.resource.IResource;
 import org.apache.wicket.request.resource.ResourceReference;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.apache.wicket.util.string.StringValueConversionException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * An image attached to a ticket, at {@code /tickets/{id}/attachments/{attachmentId}}, for those who may view the
@@ -30,7 +30,7 @@ public class TicketImageResource extends AbstractResource {
     };
 
     @SpringBean
-    private TicketService ticketService;
+    private Tickets tickets;
 
     TicketImageResource() {
         Injector.get().inject(this);
@@ -42,7 +42,7 @@ public class TicketImageResource extends AbstractResource {
 
     @Override
     protected ResourceResponse newResourceResponse(Attributes attributes) {
-        var image = ticketService.getAttachment(idIn(attributes, "id"), idIn(attributes, "attachmentId"), principal());
+        var image = tickets.getAttachment(idIn(attributes, "id"), idIn(attributes, "attachmentId"), principal());
         var response = new ResourceResponse();
         response.setContentType(image.contentType());
         response.setFileName(image.fileName());
@@ -62,7 +62,7 @@ public class TicketImageResource extends AbstractResource {
         try {
             return attributes.getParameters().get(name).toLong();
         } catch (StringValueConversionException e) {
-            throw new ResourceNotFoundException("No such image: " + attributes.getParameters());
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such image: " + attributes.getParameters());
         }
     }
 }

@@ -3,7 +3,7 @@ package dev.sivalabs.helpdesk.home.boundary;
 import dev.jbaby.shadwick.behaviors.CardBehavior;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwIcon;
-import dev.sivalabs.helpdesk.home.control.ShortcutService;
+import dev.sivalabs.helpdesk.home.control.Shortcuts;
 import dev.sivalabs.helpdesk.home.entity.Shortcut;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
@@ -26,7 +26,7 @@ import org.apache.wicket.spring.injection.annot.SpringBean;
 public class HomePage extends HelpDeskPage {
 
     @SpringBean
-    private ShortcutService shortcutService;
+    private Shortcuts roleShortcuts;
 
     public HomePage(PageParameters parameters) {
         super(parameters);
@@ -51,7 +51,7 @@ public class HomePage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        IModel<List<Shortcut>> shortcuts = LoadableDetachableModel.of(() -> shortcutService.shortcutsFor(principal()));
+        IModel<List<Shortcut>> shortcuts = LoadableDetachableModel.of(() -> roleShortcuts.shortcutsFor(principal()));
         add(welcome(), shortcutsSection(shortcuts, shortcutList(shortcuts)));
     }
 

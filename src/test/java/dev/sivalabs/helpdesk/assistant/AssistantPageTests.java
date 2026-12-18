@@ -10,8 +10,8 @@ import dev.sivalabs.helpdesk.BaseIT;
 import dev.sivalabs.helpdesk.FakeChatModel;
 import dev.sivalabs.helpdesk.assistant.boundary.AssistantPage;
 import dev.sivalabs.helpdesk.assistant.entity.Conversation;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.apache.wicket.markup.html.link.AbstractLink;
@@ -326,7 +326,7 @@ class AssistantPageTests extends BaseIT {
         // then
         var id = jdbcTemplate.queryForObject("select id from tickets", Long.class);
         tester.assertContains("View ticket #" + id);
-        tester.assertContains("href=\"./tickets/" + id + "\"");
+        tester.assertContains("href=\"tickets/" + id + "\"");
         tester.assertContains("has been created. Open it from the draft above to follow its progress.");
         tester.assertContainsNot("Create ticket</button>");
     }

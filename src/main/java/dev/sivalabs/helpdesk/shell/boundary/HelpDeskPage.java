@@ -6,8 +6,7 @@ import dev.jbaby.shadwick.components.SwAppLayout;
 import dev.jbaby.shadwick.components.SwBreadcrumb;
 import dev.jbaby.shadwick.components.SwFeedbackPanel;
 import dev.jbaby.shadwick.components.SwUserMenu;
-import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -27,6 +26,8 @@ import org.apache.wicket.request.resource.UrlResourceReference;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.apache.wicket.util.string.StringValueConversionException;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The application shell every page extends: the sidebar with the navigation the user's role allows, the breadcrumb,
@@ -64,7 +65,7 @@ public abstract class HelpDeskPage extends SwAppLayout {
         try {
             return getPageParameters().get("id").toLong();
         } catch (StringValueConversionException e) {
-            throw new ResourceNotFoundException("No such page: " + getPageParameters());
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such page: " + getPageParameters());
         }
     }
 
@@ -149,7 +150,7 @@ public abstract class HelpDeskPage extends SwAppLayout {
         }
     }
 
-    /** A link to another slice's page by its path, so the shell doesn't depend on the slices' page classes. */
+    /** A link to another component's page by its path, so the shell doesn't depend on the components' page classes. */
     private static MenuItem entry(String label, String path, String icon) {
         return MenuItem.of(label, path).withIcon(icon);
     }

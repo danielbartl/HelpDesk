@@ -1,10 +1,10 @@
 package dev.sivalabs.helpdesk.analytics.control;
 
-import dev.sivalabs.helpdesk.tickets.boundary.CountByGroup;
-import dev.sivalabs.helpdesk.tickets.boundary.DailyTicketFlow;
-import dev.sivalabs.helpdesk.tickets.boundary.ResolutionTimes;
-import dev.sivalabs.helpdesk.tickets.boundary.StaffPerformance;
-import dev.sivalabs.helpdesk.tickets.boundary.TicketBreakdowns;
+import dev.sivalabs.helpdesk.tickets.entity.CountByGroup;
+import dev.sivalabs.helpdesk.tickets.entity.DailyTicketFlow;
+import dev.sivalabs.helpdesk.tickets.entity.ResolutionTimes;
+import dev.sivalabs.helpdesk.tickets.entity.StaffPerformance;
+import dev.sivalabs.helpdesk.tickets.entity.TicketBreakdowns;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatus;
 import java.time.LocalDate;
 import java.util.List;

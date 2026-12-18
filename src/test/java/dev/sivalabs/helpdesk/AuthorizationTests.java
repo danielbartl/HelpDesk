@@ -3,8 +3,8 @@ package dev.sivalabs.helpdesk;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

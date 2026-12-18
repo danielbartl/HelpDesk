@@ -7,19 +7,19 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import dev.sivalabs.helpdesk.BaseIT;
 import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.categories.entity.Category;
-import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
-import dev.sivalabs.helpdesk.staff.boundary.StaffAPI;
+import dev.sivalabs.helpdesk.staff.boundary.Staff;
 import dev.sivalabs.helpdesk.staff.control.CreateStaffCmd;
 import dev.sivalabs.helpdesk.staff.control.InvalidCategoryException;
-import dev.sivalabs.helpdesk.staff.control.StaffService;
+import dev.sivalabs.helpdesk.staff.control.StaffDirectory;
+import dev.sivalabs.helpdesk.staff.control.StaffMemberNotFoundException;
 import dev.sivalabs.helpdesk.staff.control.UpdateStaffCmd;
 import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
 import dev.sivalabs.helpdesk.staff.entity.StaffMember;
-import dev.sivalabs.helpdesk.users.CreateUserCmd;
-import dev.sivalabs.helpdesk.users.EmailAlreadyExistsException;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
-import dev.sivalabs.helpdesk.users.UserAPI;
+import dev.sivalabs.helpdesk.users.control.CreateUserCmd;
+import dev.sivalabs.helpdesk.users.control.EmailAlreadyExistsException;
+import dev.sivalabs.helpdesk.users.control.UserAccounts;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Arrays;
@@ -46,7 +46,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The staff slice's requirements (see its {@code package-info.java}), one or more tests each.
+ * The staff component's requirements (see its {@code package-info.java}), one or more tests each.
  *
  * <p>Every test starts with the seeded categories, all active, with no staff and with the administrator signed in,
  * unless its given says otherwise.
@@ -58,10 +58,10 @@ class StaffTests extends BaseIT {
     static final String INITIAL_PASSWORD = "secret123";
 
     @Autowired
-    StaffService staff;
+    Staff staff;
 
     @Autowired
-    StaffAPI staffAPI;
+    StaffDirectory staffDirectory;
 
     @Autowired
     CategoryCatalog categories;
@@ -73,7 +73,7 @@ class StaffTests extends BaseIT {
     TransactionTemplate tx;
 
     @Autowired
-    UserAPI users;
+    UserAccounts users;
 
     @Autowired
     ApplicationEvents events;
@@ -435,7 +435,7 @@ class StaffTests extends BaseIT {
         var rejection = catchThrowable(() -> staff.updateStaffMember(changes));
 
         // then
-        assertThat(rejection).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(rejection).isInstanceOf(StaffMemberNotFoundException.class);
     }
 
     // R4: Deactivate and activate a staff member
@@ -499,7 +499,7 @@ class StaffTests extends BaseIT {
         assertThat(signIn("ravi@example.com")).hasRedirectedUrl("/home");
     }
 
-    // R5: Offer staff to other slices
+    // R5: Offer staff to other components
 
     @Test
     @DisplayName("R5.1 — offers the ids of the active staff members who handle a category, in ascending order")
@@ -516,7 +516,8 @@ class StaffTests extends BaseIT {
         staff.setStaffActive(anita.id(), false);
 
         // when
-        var offered = staffAPI.findActiveStaffIdsHandling(category("Electrical").id());
+        var offered =
+                staffDirectory.findActiveStaffIdsHandling(category("Electrical").id());
 
         // then
         assertThat(offered).containsExactly(ravi.id(), kiran.id());
@@ -532,7 +533,9 @@ class StaffTests extends BaseIT {
 
         // when
         var answers = List.of(
-                staffAPI.isActiveStaff(ravi.id()), staffAPI.isActiveStaff(anita.id()), staffAPI.isActiveStaff(1L));
+                staffDirectory.isActiveStaff(ravi.id()),
+                staffDirectory.isActiveStaff(anita.id()),
+                staffDirectory.isActiveStaff(1L));
 
         // then
         assertThat(answers).containsExactly(true, false, false);
@@ -688,7 +691,7 @@ class StaffTests extends BaseIT {
                 .orElseThrow();
     }
 
-    /** Deactivates the category as the categories slice does it; its own tests cover how. */
+    /** Deactivates the category as the categories component does it; its own tests cover how. */
     void deactivateTheCategory(String name) {
         tx.executeWithoutResult(s -> jdbcTemplate.update(
                 "update categories set active = false where id = ?",

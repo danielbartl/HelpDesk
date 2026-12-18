@@ -3,13 +3,14 @@ package dev.sivalabs.helpdesk.knowledgebase;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.sivalabs.helpdesk.BaseIT;
+import dev.sivalabs.helpdesk.knowledgebase.control.KnowledgeBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class KnowledgeBaseTests extends BaseIT {
 
     @Autowired
-    KnowledgeBaseAPI knowledgeBase;
+    KnowledgeBase knowledgeBase;
 
     @Test
     void shouldLoadTheCommunityDocumentsOnStartup() {

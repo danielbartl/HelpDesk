@@ -21,8 +21,29 @@ This file provides guidance to AI Agents when working with code in this reposito
 ## Wicket pages (Shadwick)
 
 Every page is a Wicket page built with Shadwick (ported from Thymeleaf/Shadleaf, see `docs/migration-report.md`).
-Slices use BCE packages: pages live in `<slice>.boundary`, their markup in `src/main/resources` under the same package.
 Thymeleaf remains only for the emails (`templates/email`).
+
+## Business components (fullstack4j)
+
+HelpDesk is a fullstack4j 0.8 application: Spring Boot, Wicket with the Shadwick add-on, Spring Modulith, and JPA on
+PostgreSQL (the JPA add-on, with Spring Modulith's event publication registry). Every direct subpackage of
+`dev.sivalabs.helpdesk` is a business component (BC), named after a capability, with its spec in its
+`package-info.java` and its classes in `boundary`, `control` and `entity` only (Adam Bien's BCE).
+
+- **`boundary`**: the pages and their markup, the facade the pages call (`Tickets`, `Staff`, `Categories`, …) with
+  `@Transactional` and `@PreAuthorize`, listeners (Spring events, RabbitMQ, startup), the MCP tools, and the bean
+  that mounts the pages (`TicketMounts`, a `WicketMounts`, which the starter calls). No other BC uses a boundary,
+  except `shell`'s, which holds the shared layout.
+- **`control`**: the logic, without transactions or authorization, which the caller's boundary brings. What other
+  BCs call is here, exposed with `@NamedInterface("control")` on the package (`TicketDesk`, `StaffDirectory`,
+  `UserAccounts`, `CategoryCatalog`, …).
+- **`entity`**: JPA entities with their behaviour, repositories, and records. Records and events other BCs use carry
+  a type-level `@NamedInterface` (`"entity"` or `"events"`); entities and repositories stay inside.
+- No `*Service`, `*Impl`, `*Manager`, `*Creator`, `*Control` or `*Dto` names. An unknown id is the BC's own
+  `…NotFoundException` (`@ResponseStatus(NOT_FOUND)`), in its control.
+- The root package assembles the application: `Application`, the Spring configuration classes, and
+  `HelpDeskWicketApplication`, which mounts only the error pages.
+- `ArchitectureTests` runs Spring Modulith's `verify()` and `Fullstack4jRules`; fix what they report, never exclude.
 
 - **`onInitialize` is the page's outline.** It creates the page's models, then adds the component tree in one
   expression that mirrors the markup, e.g. `add(card(form(name(), email(), mobile(), cancel(), save())))` or
@@ -43,11 +64,12 @@ Thymeleaf remains only for the emails (`templates/email`).
   that post to Spring Security). Move something there when a second page needs it.
 - **Error pages are Shadwick's** (`/errors/403`, `/404`, `/500`), shown by the servlet container; HelpDesk words
   Shadwick's texts in `HelpDeskWicketApplication.properties`, which Shadwick reads before its own.
-- **Wicket is wired by the Wicket Spring Boot starter** (`dev.jbaby:wicket-spring-boot-starter`, `wicket.*`
+- **Wicket is wired by the Wicket Spring Boot starter**, which the fullstack4j starter brings (`wicket.*`
   properties): it registers `HelpDeskWicketApplication` (a Spring `@Component`) as the filter, injects `@SpringBean`s,
   and fits Wicket to Spring Security (CSRF for Wicket's calls, resource isolation, public Wicket resources).
 - **Refusals and missing records are exceptions**: a page throws `AccessDeniedException` when the user may not open
-  it, and lets the use case's `ResourceNotFoundException` (`@ResponseStatus(NOT_FOUND)`) through. The starter hands a
+  it, and lets the use case's not-found exception (`TicketNotFoundException` and the like, `@ResponseStatus(NOT_FOUND)`)
+  through. The starter hands a
   refusal back to Spring Security (403, or sign-in for a visitor) and answers the other with 404.
 - Page tests take a `WicketTester` parameter (the starter's `WicketTesterExtension`, on `BaseIT`), wrap it with
   `WicketTestkit.of(tester).sameOrigin()` so forms pass Wicket's resource isolation, and locate by label or

@@ -8,10 +8,10 @@ import dev.sivalabs.helpdesk.BaseIT;
 import dev.sivalabs.helpdesk.categories.boundary.Categories;
 import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.categories.control.CategoryNameAlreadyExistsException;
+import dev.sivalabs.helpdesk.categories.control.CategoryNotFoundException;
 import dev.sivalabs.helpdesk.categories.entity.Category;
-import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.context.jdbc.Sql;
 
 /**
- * The categories slice's requirements (see its {@code package-info.java}), one or more tests each.
+ * The categories component's requirements (see its {@code package-info.java}), one or more tests each.
  *
  * <p>Every test starts with the seeded categories ({@link #SEEDED}), all active, and with the administrator signed
  * in, unless its given says otherwise.
@@ -213,7 +213,7 @@ class CategoriesTests extends BaseIT {
         var outcome = catchThrowable(() -> categories.category(unknownId));
 
         // then
-        assertThat(outcome).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(outcome).isInstanceOf(CategoryNotFoundException.class);
     }
 
     @Test
@@ -226,7 +226,7 @@ class CategoriesTests extends BaseIT {
         var outcome = catchThrowable(() -> categories.updateCategory(unknownId, "Pest Control", ""));
 
         // then
-        assertThat(outcome).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(outcome).isInstanceOf(CategoryNotFoundException.class);
         assertThat(categoryNames()).isEqualTo(SEEDED);
     }
 
@@ -366,10 +366,10 @@ class CategoriesTests extends BaseIT {
         assertThat(response).hasStatus(403);
     }
 
-    // R6: Offer categories to other slices
+    // R6: Offer categories to other components
 
     @Test
-    @DisplayName("R6.1 — offers the active categories to other slices, ordered by name")
+    @DisplayName("R6.1 — offers the active categories to other components, ordered by name")
     void givenAnInactiveCategory_whenAnotherSliceAsksForTheActiveCategories_thenTheActiveOnesAreOfferedByName() {
         // given
         deactivate("Carpentry");
@@ -384,7 +384,7 @@ class CategoriesTests extends BaseIT {
     }
 
     @Test
-    @DisplayName("R6.2 — tells other slices that an active category is active")
+    @DisplayName("R6.2 — tells other components that an active category is active")
     void givenAnActiveCategory_whenAnotherSliceAsksWhetherItIsActive_thenTheAnswerIsYes() {
         // given
         var plumbing = category("Plumbing");
@@ -397,7 +397,7 @@ class CategoriesTests extends BaseIT {
     }
 
     @Test
-    @DisplayName("R6.2 — tells other slices that a category which does not exist is not active")
+    @DisplayName("R6.2 — tells other components that a category which does not exist is not active")
     void givenNoCategoryWithAnId_whenAnotherSliceAsksWhetherItIsActive_thenTheAnswerIsNo() {
         // given
         var unknownId = 9999L;

@@ -1,5 +1,6 @@
 package dev.sivalabs.helpdesk.tickets.entity;
 
+import java.io.Serializable;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
@@ -19,4 +20,5 @@ public record TicketDetails(
         Instant createdAt,
         Instant lastUpdatedAt,
         @Nullable Instant resolvedAt,
-        @Nullable Instant closedAt) {}
+        @Nullable Instant closedAt)
+        implements Serializable {}

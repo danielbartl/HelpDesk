@@ -5,15 +5,15 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import dev.sivalabs.helpdesk.BaseIT;
+import dev.sivalabs.helpdesk.residents.boundary.Residents;
 import dev.sivalabs.helpdesk.residents.control.CreateResidentCmd;
-import dev.sivalabs.helpdesk.residents.control.ResidentService;
 import dev.sivalabs.helpdesk.residents.entity.Resident;
-import dev.sivalabs.helpdesk.users.CreateUserCmd;
-import dev.sivalabs.helpdesk.users.EmailAlreadyExistsException;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
-import dev.sivalabs.helpdesk.users.UserAPI;
-import dev.sivalabs.helpdesk.users.UserDto;
+import dev.sivalabs.helpdesk.users.control.CreateUserCmd;
+import dev.sivalabs.helpdesk.users.control.EmailAlreadyExistsException;
+import dev.sivalabs.helpdesk.users.control.UserAccounts;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
+import dev.sivalabs.helpdesk.users.entity.UserAccount;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
@@ -29,9 +29,10 @@ import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.security.test.context.support.TestExecutionEvent;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The residents slice's requirements (see its {@code package-info.java}), one or more tests each.
+ * The residents component's requirements (see its {@code package-info.java}), one or more tests each.
  *
  * <p>Every test starts with no residents and with the administrator signed in, unless its given says otherwise.
  */
@@ -39,10 +40,13 @@ import org.springframework.test.context.jdbc.Sql;
 @WithUserDetails(value = "admin@gmail.com", setupBefore = TestExecutionEvent.TEST_EXECUTION)
 class ResidentsTests extends BaseIT {
     @Autowired
-    ResidentService residents;
+    Residents residents;
 
     @Autowired
-    UserAPI users;
+    UserAccounts users;
+
+    @Autowired
+    TransactionTemplate tx;
 
     // R1: List residents
 
@@ -382,10 +386,10 @@ class ResidentsTests extends BaseIT {
         return name;
     }
 
-    /** Every account with the resident role, whatever the slice lists (and whoever is signed in). */
+    /** Every account with the resident role, whatever the component lists (and whoever is signed in). */
     List<String> accountsWithTheResidentRole() {
         return users.findUsersByRole(Role.ROLE_USER).stream()
-                .map(UserDto::email)
+                .map(UserAccount::email)
                 .toList();
     }
 
@@ -394,7 +398,8 @@ class ResidentsTests extends BaseIT {
                 .filter(user -> user.email().equals(email))
                 .findFirst()
                 .orElseThrow();
-        users.setActive(account.id(), false);
+        // UserAccounts is control: it runs in its caller's transaction
+        tx.executeWithoutResult(status -> users.setActive(account.id(), false));
     }
 
     static void signInAsStaffMember() {

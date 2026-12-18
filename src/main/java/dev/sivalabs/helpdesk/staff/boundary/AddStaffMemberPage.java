@@ -9,8 +9,7 @@ import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
 import dev.sivalabs.helpdesk.staff.control.CreateStaffCmd;
-import dev.sivalabs.helpdesk.staff.control.StaffService;
-import dev.sivalabs.helpdesk.users.EmailAlreadyExistsException;
+import dev.sivalabs.helpdesk.users.control.EmailAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
 import java.io.Serializable;
 import java.util.List;
@@ -29,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 public class AddStaffMemberPage extends HelpDeskPage {
 
     @SpringBean
-    private StaffService staffService;
+    private Staff staff;
 
     private IModel<NewStaffMember> staffMember;
 
@@ -103,7 +102,7 @@ public class AddStaffMemberPage extends HelpDeskPage {
 
     private void save(Form<?> form) {
         try {
-            staffService.createStaffMember(staffMember.getObject().toCommand());
+            staff.createStaffMember(staffMember.getObject().toCommand());
             getSession().success("Staff member created successfully");
             setResponsePage(StaffPage.class);
         } catch (ConstraintViolationException rejection) {

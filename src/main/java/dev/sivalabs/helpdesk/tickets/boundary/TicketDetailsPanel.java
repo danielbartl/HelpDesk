@@ -13,11 +13,10 @@ import dev.jbaby.shadwick.components.SwIcon;
 import dev.sivalabs.helpdesk.shell.boundary.DateLabel;
 import dev.sivalabs.helpdesk.shell.boundary.VisibleWhen;
 import dev.sivalabs.helpdesk.tickets.control.InvalidStatusTransitionException;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.entity.AttachmentView;
 import dev.sivalabs.helpdesk.tickets.entity.TicketDetails;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatus;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
 import java.util.List;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Component;
@@ -37,7 +36,7 @@ import org.apache.wicket.spring.injection.annot.SpringBean;
 class TicketDetailsPanel extends GenericPanel<TicketDetails> {
 
     @SpringBean
-    private TicketService ticketService;
+    private Tickets tickets;
 
     @SpringBean
     private AccessPolicy accessPolicy;
@@ -52,7 +51,7 @@ class TicketDetailsPanel extends GenericPanel<TicketDetails> {
     protected void onInitialize() {
         super.onInitialize();
         var ticket = getModelObject();
-        attachments = LoadableDetachableModel.of(() -> ticketService.findAttachments(ticket.id(), principal()));
+        attachments = LoadableDetachableModel.of(() -> tickets.findAttachments(ticket.id(), principal()));
         add(card(
                 ticketTitle(ticket),
                 number(ticket),
@@ -219,7 +218,7 @@ class TicketDetailsPanel extends GenericPanel<TicketDetails> {
 
     private void move(long ticketId, TicketStatus from, TicketStatus to) {
         try {
-            ticketService.changeStatus(ticketId, from, to, principal());
+            tickets.changeStatus(ticketId, from, to, principal());
             getSession().success("Ticket #" + ticketId + " moved to " + to.getLabel());
         } catch (InvalidStatusTransitionException e) {
             getSession().error(e.getMessage());

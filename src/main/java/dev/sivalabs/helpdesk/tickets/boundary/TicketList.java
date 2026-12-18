@@ -1,7 +1,7 @@
 package dev.sivalabs.helpdesk.tickets.boundary;
 
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
 import org.apache.wicket.Page;
 import org.jspecify.annotations.Nullable;
 

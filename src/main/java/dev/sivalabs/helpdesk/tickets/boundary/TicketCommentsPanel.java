@@ -12,12 +12,11 @@ import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
 import dev.sivalabs.helpdesk.shell.boundary.VisibleWhen;
 import dev.sivalabs.helpdesk.tickets.control.AddCommentCmd;
 import dev.sivalabs.helpdesk.tickets.control.InvalidStatusTransitionException;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.entity.CommentView;
 import dev.sivalabs.helpdesk.tickets.entity.TicketDetails;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatus;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
-import dev.sivalabs.helpdesk.users.AuthUtils;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AuthUtils;
 import jakarta.validation.ConstraintViolationException;
 import java.io.Serializable;
 import java.util.List;
@@ -41,7 +40,7 @@ import org.jspecify.annotations.Nullable;
 class TicketCommentsPanel extends GenericPanel<TicketDetails> {
 
     @SpringBean
-    private TicketService ticketService;
+    private Tickets tickets;
 
     @SpringBean
     private AccessPolicy accessPolicy;
@@ -58,7 +57,7 @@ class TicketCommentsPanel extends GenericPanel<TicketDetails> {
     protected void onInitialize() {
         super.onInitialize();
         var ticket = getModelObject();
-        comments = LoadableDetachableModel.of(() -> ticketService.findComments(ticket.id(), principal()));
+        comments = LoadableDetachableModel.of(() -> tickets.findComments(ticket.id(), principal()));
         comment = new CompoundPropertyModel<>(new NewComment());
         add(card(heading(), noComments(), thread(), commentForm(ticket, content(), post()), closedNote(ticket)));
     }
@@ -132,7 +131,7 @@ class TicketCommentsPanel extends GenericPanel<TicketDetails> {
 
     private void post(Form<?> form, long ticketId) {
         try {
-            ticketService.addComment(
+            tickets.addComment(
                     new AddCommentCmd(ticketId, AuthUtils.getCurrentUserIdOrThrow(), comment.getObject().content),
                     principal());
             getSession().success("Comment added");

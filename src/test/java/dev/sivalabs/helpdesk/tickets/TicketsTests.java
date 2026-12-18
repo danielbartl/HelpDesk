@@ -14,10 +14,9 @@ import static org.assertj.core.groups.Tuple.tuple;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.shared.ResourceNotFoundException;
 import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
 import dev.sivalabs.helpdesk.tickets.boundary.AllTicketsPage;
-import dev.sivalabs.helpdesk.tickets.boundary.TicketMessagingConfig;
+import dev.sivalabs.helpdesk.tickets.boundary.Tickets;
 import dev.sivalabs.helpdesk.tickets.control.AddCommentCmd;
 import dev.sivalabs.helpdesk.tickets.control.CreateTicketCmd;
 import dev.sivalabs.helpdesk.tickets.control.ImageUpload;
@@ -26,8 +25,9 @@ import dev.sivalabs.helpdesk.tickets.control.InvalidAttachmentException;
 import dev.sivalabs.helpdesk.tickets.control.InvalidStatusTransitionException;
 import dev.sivalabs.helpdesk.tickets.control.InvalidTicketCategoryException;
 import dev.sivalabs.helpdesk.tickets.control.TicketFilter;
+import dev.sivalabs.helpdesk.tickets.control.TicketMessagingConfig;
+import dev.sivalabs.helpdesk.tickets.control.TicketNotFoundException;
 import dev.sivalabs.helpdesk.tickets.control.TicketScope;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.control.UpdateTicketCmd;
 import dev.sivalabs.helpdesk.tickets.entity.AttachmentView;
 import dev.sivalabs.helpdesk.tickets.entity.CommentView;
@@ -36,12 +36,13 @@ import dev.sivalabs.helpdesk.tickets.entity.TicketCommentAddedEvent;
 import dev.sivalabs.helpdesk.tickets.entity.TicketCreatedEvent;
 import dev.sivalabs.helpdesk.tickets.entity.TicketEvent;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
+import dev.sivalabs.helpdesk.tickets.entity.TicketRange;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatus;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatusChangedEvent;
 import dev.sivalabs.helpdesk.tickets.entity.TicketSummary;
 import dev.sivalabs.helpdesk.tickets.entity.TicketUpdatedEvent;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.nio.charset.StandardCharsets;
@@ -63,9 +64,6 @@ import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -77,7 +75,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The tickets slice's requirements (see its {@code package-info.java}), one or more tests each.
+ * The tickets component's requirements (see its {@code package-info.java}), one or more tests each.
  *
  * <p>Every test starts with the seeded categories, all active; the administrator; two residents, Priya and Arjun; and
  * three staff members, Ravi, Anita and Kiran, who handle no category yet. Nobody is signed in and there are no
@@ -97,7 +95,7 @@ class TicketsTests extends BaseIT {
     static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16};
 
     @Autowired
-    TicketService tickets;
+    Tickets tickets;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -455,8 +453,8 @@ class TicketsTests extends BaseIT {
         var asking = (Runnable) () -> tickets.getAttachment(id, image.id(), ARJUN);
 
         // then
-        assertThatThrownBy(asking::run).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> tickets.findAttachments(id, ARJUN)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(asking::run).isInstanceOf(TicketNotFoundException.class);
+        assertThatThrownBy(() -> tickets.findAttachments(id, ARJUN)).isInstanceOf(TicketNotFoundException.class);
     }
 
     @Test
@@ -489,7 +487,7 @@ class TicketsTests extends BaseIT {
         var listed = tickets.findTickets(TicketScope.RAISED_BY, 900L, null, firstPage());
 
         // then
-        assertThat(titles(listed.getContent())).containsExactly("Priya's leak");
+        assertThat(titles(listed.tickets())).containsExactly("Priya's leak");
     }
 
     @Test
@@ -505,7 +503,7 @@ class TicketsTests extends BaseIT {
         var listed = tickets.findTickets(TicketScope.ASSIGNED_TO, 901L, null, firstPage());
 
         // then
-        assertThat(titles(listed.getContent())).containsExactly("Leak");
+        assertThat(titles(listed.tickets())).containsExactly("Leak");
     }
 
     @Test
@@ -520,7 +518,7 @@ class TicketsTests extends BaseIT {
         var listed = tickets.findAllTickets(noFilter(), firstPage());
 
         // then
-        assertThat(titles(listed.getContent())).containsExactlyInAnyOrder("Priya's leak", "Arjun's leak");
+        assertThat(titles(listed.tickets())).containsExactlyInAnyOrder("Priya's leak", "Arjun's leak");
     }
 
     @Test
@@ -535,7 +533,7 @@ class TicketsTests extends BaseIT {
         var listed = tickets.findTickets(TicketScope.RAISED_BY, 900L, null, firstPage());
 
         // then
-        assertThat(titles(listed.getContent())).containsExactly("Today", "Two days old", "Five days old");
+        assertThat(titles(listed.tickets())).containsExactly("Today", "Two days old", "Five days old");
     }
 
     @Test
@@ -551,8 +549,8 @@ class TicketsTests extends BaseIT {
         var byDescription = tickets.findTickets(TicketScope.RAISED_BY, 900L, null, sortedBy("description"));
 
         // then
-        assertThat(titles(byTitle.getContent())).containsExactly("Broken tap", "Clogged drain", "Water leak");
-        assertThat(titles(byDescription.getContent())).containsExactly("Water leak", "Broken tap", "Clogged drain");
+        assertThat(titles(byTitle.tickets())).containsExactly("Broken tap", "Clogged drain", "Water leak");
+        assertThat(titles(byDescription.tickets())).containsExactly("Water leak", "Broken tap", "Clogged drain");
     }
 
     @Test
@@ -587,7 +585,7 @@ class TicketsTests extends BaseIT {
         var listed = tickets.findAllTickets(noFilter(), firstPage());
 
         // then
-        assertThat(listed.getContent()).singleElement().satisfies(ticket -> {
+        assertThat(listed.tickets()).singleElement().satisfies(ticket -> {
             assertThat(ticket.categoryName()).isEqualTo("Plumbing (inactive)");
             assertThat(ticket.creatorName()).isEqualTo("Priya Nair");
             assertThat(ticket.assigneeName()).isEqualTo("Ravi Kumar");
@@ -606,7 +604,7 @@ class TicketsTests extends BaseIT {
         var listed = tickets.findTickets(TicketScope.RAISED_BY, 900L, RESOLVED, firstPage());
 
         // then
-        assertThat(titles(listed.getContent())).containsExactly("Fixed");
+        assertThat(titles(listed.tickets())).containsExactly("Fixed");
     }
 
     @Test
@@ -647,10 +645,10 @@ class TicketsTests extends BaseIT {
         var unassigned = tickets.findAllTickets(new TicketFilter(null, null, null, null, true), firstPage());
 
         // then
-        assertThat(titles(highOpenPlumbing.getContent())).containsExactly("Plumbing, high");
-        assertThat(titles(ravis.getContent()))
+        assertThat(titles(highOpenPlumbing.tickets())).containsExactly("Plumbing, high");
+        assertThat(titles(ravis.tickets()))
                 .containsExactlyInAnyOrder("Plumbing, high", "Plumbing, low", "Plumbing, high, resolved");
-        assertThat(titles(unassigned.getContent())).containsExactly("Electrical, high");
+        assertThat(titles(unassigned.tickets())).containsExactly("Electrical, high");
     }
 
     @Test
@@ -667,7 +665,7 @@ class TicketsTests extends BaseIT {
 
         // then
         assertThat(filter.isActive()).isFalse();
-        assertThat(titles(listed.getContent())).containsExactlyInAnyOrder("Leak", "No power");
+        assertThat(titles(listed.tickets())).containsExactlyInAnyOrder("Leak", "No power");
     }
 
     @Test
@@ -742,8 +740,8 @@ class TicketsTests extends BaseIT {
         var askedByAnita = (Runnable) () -> tickets.getTicket(id, ANITA);
 
         // then
-        assertThatThrownBy(askedByArjun::run).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(askedByAnita::run).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(askedByArjun::run).isInstanceOf(TicketNotFoundException.class);
+        assertThatThrownBy(askedByAnita::run).isInstanceOf(TicketNotFoundException.class);
         assertThat(mvc.get().uri("/tickets/" + id).with(user(ARJUN))).hasStatus(404);
     }
 
@@ -756,7 +754,7 @@ class TicketsTests extends BaseIT {
         var response = mvc.get().uri("/tickets/999").with(user(ADMIN));
 
         // then
-        assertThatThrownBy(() -> tickets.getTicket(999L, ADMIN)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> tickets.getTicket(999L, ADMIN)).isInstanceOf(TicketNotFoundException.class);
         assertThat(response).hasStatus(404);
     }
 
@@ -891,7 +889,7 @@ class TicketsTests extends BaseIT {
 
         // then
         assertThatThrownBy(movedByPriya::run).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(movedByAnita::run).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(movedByAnita::run).isInstanceOf(TicketNotFoundException.class);
         assertThat(tickets.getTicket(id, ADMIN).status()).isEqualTo(OPEN);
     }
 
@@ -986,7 +984,7 @@ class TicketsTests extends BaseIT {
         var assigning = (Runnable) () -> tickets.assignTicket(999L, 901L);
 
         // then
-        assertThatThrownBy(assigning::run).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(assigning::run).isInstanceOf(TicketNotFoundException.class);
     }
 
     // R7: Update a ticket
@@ -1113,7 +1111,7 @@ class TicketsTests extends BaseIT {
                 (Runnable) () -> tickets.updateTicket(new UpdateTicketCmd(999L, "Leak", "Details", MEDIUM, plumbing()));
 
         // then
-        assertThatThrownBy(updating::run).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(updating::run).isInstanceOf(TicketNotFoundException.class);
         assertThat(mvc.get().uri("/tickets/999/edit").with(user(ADMIN))).hasStatus(404);
     }
 
@@ -1181,8 +1179,8 @@ class TicketsTests extends BaseIT {
         var reading = (Runnable) () -> tickets.findComments(id, ANITA);
 
         // then
-        assertThatThrownBy(commenting::run).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(reading::run).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(commenting::run).isInstanceOf(TicketNotFoundException.class);
+        assertThatThrownBy(reading::run).isInstanceOf(TicketNotFoundException.class);
         assertThat(tickets.findComments(id, PRIYA)).isEmpty();
     }
 
@@ -1467,7 +1465,7 @@ class TicketsTests extends BaseIT {
         }
     }
 
-    /** Deactivates the staff member as the staff slice does: the account and the event, in one transaction. */
+    /** Deactivates the staff member as the staff component does: the account and the event, in one transaction. */
     void deactivate(SecurityUser staff) {
         tx.executeWithoutResult(status -> {
             jdbcTemplate.update("update users set active = false where id = ?", staff.getId());
@@ -1505,12 +1503,12 @@ class TicketsTests extends BaseIT {
         return new TicketFilter(null, null, null, null, false);
     }
 
-    static Pageable firstPage() {
-        return PageRequest.of(0, 20);
+    static TicketRange firstPage() {
+        return TicketRange.first(20);
     }
 
-    static Pageable sortedBy(String property) {
-        return PageRequest.of(0, 20, Sort.by(property));
+    static TicketRange sortedBy(String property) {
+        return new TicketRange(0, 20, property, true);
     }
 
     static List<String> titles(List<TicketSummary> listed) {

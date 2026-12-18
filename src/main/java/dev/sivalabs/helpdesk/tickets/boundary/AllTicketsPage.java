@@ -12,13 +12,12 @@ import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.VisibleWhen;
-import dev.sivalabs.helpdesk.staff.boundary.StaffAPI;
-import dev.sivalabs.helpdesk.staff.boundary.StaffDto;
+import dev.sivalabs.helpdesk.staff.control.StaffDirectory;
+import dev.sivalabs.helpdesk.staff.entity.StaffMember;
 import dev.sivalabs.helpdesk.tickets.control.TicketFilter;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatus;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,13 +44,13 @@ public class AllTicketsPage extends HelpDeskPage {
     private static final String UNASSIGNED = "none";
 
     @SpringBean
-    private TicketService ticketService;
+    private Tickets tickets;
 
     @SpringBean
     private CategoryCatalog categoryCatalog;
 
     @SpringBean
-    private StaffAPI staffAPI;
+    private StaffDirectory staffDirectory;
 
     @SpringBean
     private AccessPolicy accessPolicy;
@@ -84,7 +83,7 @@ public class AllTicketsPage extends HelpDeskPage {
         }
         filter = filterIn(getPageParameters());
         filters = new CompoundPropertyModel<>(Filters.of(filter));
-        anyTickets = LoadableDetachableModel.of(() -> ticketService.hasAnyTickets());
+        anyTickets = LoadableDetachableModel.of(() -> tickets.hasAnyTickets());
         add(
                 noTickets(),
                 toolbar(filterForm(status(), priority(), category(), assignee(), apply(), clear()), newTicket()),
@@ -153,7 +152,7 @@ public class AllTicketsPage extends HelpDeskPage {
 
     /** "Unassigned", then every staff member, an inactive one labelled so. */
     private Component assignee() {
-        IModel<List<StaffDto>> staff = LoadableDetachableModel.of(() -> staffAPI.findStaffMembers());
+        IModel<List<StaffMember>> staff = LoadableDetachableModel.of(() -> staffDirectory.findStaffMembers());
         return filterField(Fields.select(
                 "assignee",
                 "Assignee",
@@ -199,7 +198,7 @@ public class AllTicketsPage extends HelpDeskPage {
         return new TicketTable(
                         "tickets",
                         getPageParameters(),
-                        pageable -> ticketService.findAllTickets(filter, pageable),
+                        range -> tickets.findAllTickets(filter, range),
                         "No tickets match these filters.",
                         TicketTable.Column.RAISED_BY,
                         TicketTable.Column.ASSIGNED_TO)

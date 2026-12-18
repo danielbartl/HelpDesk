@@ -9,9 +9,9 @@ import dev.jbaby.shadwick.components.SwTable;
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
 import dev.sivalabs.helpdesk.residents.boundary.AddResidentPage;
+import dev.sivalabs.helpdesk.residents.boundary.Residents;
 import dev.sivalabs.helpdesk.residents.boundary.ResidentsPage;
 import dev.sivalabs.helpdesk.residents.control.CreateResidentCmd;
-import dev.sivalabs.helpdesk.residents.control.ResidentService;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.util.tester.WicketTester;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +31,7 @@ import org.springframework.test.context.jdbc.Sql;
 @WithUserDetails(value = "admin@gmail.com", setupBefore = TestExecutionEvent.TEST_EXECUTION)
 class ResidentsPageTests extends BaseIT {
     @Autowired
-    ResidentService residents;
+    Residents residents;
 
     WicketTester tester;
     WicketTestkit page;

@@ -1,6 +1,6 @@
 package dev.sivalabs.helpdesk.residents.control;
 
-import dev.sivalabs.helpdesk.users.ProfileFields;
+import dev.sivalabs.helpdesk.users.control.ProfileFields;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

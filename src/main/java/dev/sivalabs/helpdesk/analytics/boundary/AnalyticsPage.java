@@ -10,16 +10,15 @@ import dev.jbaby.shadwick.components.SwTable;
 import dev.jbaby.shadwick.components.ValueFormat;
 import dev.jbaby.shadwick.components.chart.ChartSeries;
 import dev.jbaby.shadwick.components.chart.SwChart;
-import dev.sivalabs.helpdesk.analytics.control.AnalyticsService;
 import dev.sivalabs.helpdesk.analytics.control.Dashboard;
 import dev.sivalabs.helpdesk.analytics.control.Period;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.VisibleWhen;
-import dev.sivalabs.helpdesk.tickets.boundary.CountByGroup;
-import dev.sivalabs.helpdesk.tickets.boundary.DailyTicketFlow;
-import dev.sivalabs.helpdesk.tickets.boundary.ResolutionTimes;
-import dev.sivalabs.helpdesk.tickets.boundary.StaffPerformance;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
+import dev.sivalabs.helpdesk.tickets.entity.CountByGroup;
+import dev.sivalabs.helpdesk.tickets.entity.DailyTicketFlow;
+import dev.sivalabs.helpdesk.tickets.entity.ResolutionTimes;
+import dev.sivalabs.helpdesk.tickets.entity.StaffPerformance;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import org.apache.wicket.Component;
@@ -40,7 +39,7 @@ public class AnalyticsPage extends HelpDeskPage {
     private static final String DAYS = "days";
 
     @SpringBean
-    private AnalyticsService analyticsService;
+    private Analytics analytics;
 
     @SpringBean
     private AccessPolicy accessPolicy;
@@ -70,7 +69,7 @@ public class AnalyticsPage extends HelpDeskPage {
             throw new AccessDeniedException("Only administrators can view analytics");
         }
         period = Period.ofDays(getPageParameters().get(DAYS).toOptionalString());
-        dashboard = LoadableDetachableModel.of(() -> analyticsService.dashboard(period));
+        dashboard = LoadableDetachableModel.of(() -> analytics.dashboard(period));
         add(
                 range(),
                 period(),

@@ -1,5 +1,6 @@
 package dev.sivalabs.helpdesk.tickets.boundary;
 
+import dev.sivalabs.helpdesk.tickets.control.TicketMessagingConfig;
 import dev.sivalabs.helpdesk.tickets.entity.TicketEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Sends the {@link TicketEvent}s the slice publishes to the {@value TicketMessagingConfig#EXCHANGE} topic exchange,
+ * Sends the {@link TicketEvent}s the component publishes to the {@value TicketMessagingConfig#EXCHANGE} topic exchange,
  * routed by {@link TicketMessagingConfig#routingKey}, once the change's transaction commits: a change that rolls back
  * announces nothing.
  *

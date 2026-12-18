@@ -22,6 +22,14 @@ filter, the CSRF exemption and its path list, `HelpDeskExceptionMapper` and the 
 page mapping and the DevTools line for Shadwick's jar stay. F1, F4, F7 and F9 remain, for the fullstack4j starter and
 skill.
 
+**Status (2026-12-18):** the fullstack4j starter 0.8.0 and its skill close the rest. F1: one starter on Wicket 11.1 and
+Spring Boot 4.2, with add-ons for MongoDB, JPA, Wicket Oat and Shadwick whose versions the `fullstack4j-dependencies`
+BOM pins. F4: business components in BCE shape are the starter's only layout, checked by `Fullstack4jRules`. F7 and F9:
+the skill is on Wicket 11 (JDK 21 or later), mentions Shadwick and shows the page shape. HelpDesk now uses the starter
+with the JPA and Shadwick add-ons (built against 0.8.0-SNAPSHOT until the release), every component is in BCE shape,
+and its own BCE rules and the DevTools line for Shadwick's jar are gone. The JPA add-on brings Spring Modulith's event
+publication registry, whose table `V006__create_event_publication_table.sql` creates.
+
 ### F1 — Starters can't be used with Shadwick or with JPA (improvement)
 `fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`
 0.3.0, all on Wicket 10.11.0. Shadwick needs Wicket 11, and HelpDesk keeps PostgreSQL/JPA, so the starters can't be
@@ -392,12 +400,10 @@ setting authoritative.
 
 ## HelpDesk: temporary state to clean up
 
-- `ArchUnitTests` no longer applies Taikai's "package-private entities/repositories" rule; its replacement exempts
-  BCE `entity` packages.
 - The tests outside the ported pages (`AccessPolicyTests`, `AuthorizationTests`, `KnowledgeBaseTests`,
   `MarkdownSectionsTests`, `TimeZoneTests`) are still in their old style.
-- The analytics requirements cover `TicketAnalyticsAPI`, which stays in `tickets.boundary` because it reads the
-  ticket repository; its tests live with the analytics slice (`AnalyticsTests`).
+- The analytics requirements cover `TicketStatistics`, which is in `tickets.control` because it reads the ticket
+  repository; its tests live with the analytics component (`AnalyticsTests`).
 - RabbitMQ: the ticket events moved to `tickets.entity`, so their JSON type ids changed and the converter now
   trusts `dev.sivalabs.helpdesk.tickets.entity`. Messages still in the durable notifications queue from before the
   deploy can't be read and go to the dead-letter queue: drain the queue before deploying, or accept losing those

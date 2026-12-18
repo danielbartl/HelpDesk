@@ -14,7 +14,6 @@ import dev.sivalabs.helpdesk.shell.boundary.DateLabel;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.ToggleActiveForm;
 import dev.sivalabs.helpdesk.shell.boundary.VisibleWhen;
-import dev.sivalabs.helpdesk.staff.control.StaffService;
 import dev.sivalabs.helpdesk.staff.entity.StaffMember;
 import java.util.Comparator;
 import java.util.List;
@@ -36,7 +35,7 @@ public class StaffPage extends HelpDeskPage {
     private static final String NONE = "-";
 
     @SpringBean
-    private StaffService staffService;
+    private Staff staff;
 
     @SpringBean
     private CategoryCatalog categoryCatalog;
@@ -62,7 +61,7 @@ public class StaffPage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        staffMembers = LoadableDetachableModel.of(() -> staffService.findStaffMembers());
+        staffMembers = LoadableDetachableModel.of(() -> staff.findStaffMembers());
         categoryNames = LoadableDetachableModel.of(() ->
                 categoryCatalog.findAllCategories().stream().collect(Collectors.toMap(Category::id, Category::name)));
         add(addLink(), table(rows()), empty());
@@ -141,7 +140,7 @@ public class StaffPage extends HelpDeskPage {
 
     private Component toggle(StaffMember member) {
         return new ToggleActiveForm("toggle", member.active(), () -> {
-            staffService.setStaffActive(member.id(), !member.active());
+            staff.setStaffActive(member.id(), !member.active());
             getSession()
                     .success(
                             member.active()

@@ -1,0 +1,10 @@
+/// # Notifications
+/// > Emails the people concerned when a ticket changes.
+///
+/// `notifications` takes the tickets' events from RabbitMQ in its boundary and sends one HTML email per event from
+/// its control (`TicketNotifications`): to the resident who raised the ticket and its assignee, never to the user who
+/// made the change, with a copy to the help desk administrator.
+@ApplicationModule(displayName = "Notifications")
+package dev.sivalabs.helpdesk.notifications;
+
+import org.springframework.modulith.ApplicationModule;

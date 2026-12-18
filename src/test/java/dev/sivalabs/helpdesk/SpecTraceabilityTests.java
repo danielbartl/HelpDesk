@@ -16,9 +16,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
-/// Keeps every slice's spec and its tests in step.
+/// Keeps every component's spec and its tests in step.
 ///
-/// A requirement id in a slice's `package-info.java` with no test
+/// A requirement id in a component's `package-info.java` with no test
 /// naming it in its `@DisplayName` is a gap. A test naming an id the
 /// spec doesn't have is drift. Either one fails the build.
 class SpecTraceabilityTests {
@@ -36,11 +36,12 @@ class SpecTraceabilityTests {
                     .filter(file -> file.endsWith("package-info.java"))
                     .filter(spec -> !ids(REQUIREMENT, spec).isEmpty())
                     .map(spec -> MAIN.relativize(spec.getParent()))
-                    .map(slice -> {
-                        var name = slice.getFileName().toString();
+                    .map(component -> {
+                        var name = component.getFileName().toString();
                         return dynamicTest(name, () -> {
-                            var required = ids(REQUIREMENT, MAIN.resolve(slice).resolve("package-info.java"));
-                            var tested = testedIds(TEST.resolve(slice));
+                            var required =
+                                    ids(REQUIREMENT, MAIN.resolve(component).resolve("package-info.java"));
+                            var tested = testedIds(TEST.resolve(component));
                             assertAll(
                                     () -> assertThat(without(required, tested))
                                             .as(name + ": requirements without a test")

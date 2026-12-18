@@ -11,13 +11,12 @@ import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.shadwick.components.SwIcon;
 import dev.jbaby.shadwick.components.SwMessageInput;
 import dev.jbaby.shadwick.components.SwMessageList;
-import dev.sivalabs.helpdesk.assistant.control.AssistantService;
+import dev.sivalabs.helpdesk.assistant.control.HelpAssistant;
 import dev.sivalabs.helpdesk.assistant.entity.ChatTurn;
 import dev.sivalabs.helpdesk.assistant.entity.Conversation;
 import dev.sivalabs.helpdesk.assistant.entity.TicketDraft;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.VisibleWhen;
-import dev.sivalabs.helpdesk.tickets.boundary.TicketPage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
@@ -26,12 +25,13 @@ import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Button;
 import org.apache.wicket.markup.html.form.Form;
-import org.apache.wicket.markup.html.link.BookmarkablePageLink;
+import org.apache.wicket.markup.html.link.ExternalLink;
 import org.apache.wicket.markup.html.list.ListItem;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.jspecify.annotations.Nullable;
@@ -43,7 +43,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class AssistantPage extends HelpDeskPage {
     @SpringBean
-    private AssistantService assistantService;
+    private Assistant assistant;
 
     private IModel<List<ChatTurn>> turns;
 
@@ -81,7 +81,7 @@ public class AssistantPage extends HelpDeskPage {
                 "introduction",
                 () -> "Questions about community rules, amenities, maintenance and"
                         + " emergencies, answered from the community's documents."
-                        + (assistantService.canCreateTickets(principal())
+                        + (assistant.canCreateTickets(principal())
                                 ? " Describe a problem and the assistant will draft a ticket for you to create."
                                 : ""));
     }
@@ -165,7 +165,7 @@ public class AssistantPage extends HelpDeskPage {
         return new Button("create") {
             @Override
             public void onSubmit() {
-                assistantService.createTicket(conversation(), draft.id(), principal());
+                assistant.createTicket(conversation(), draft.id(), principal());
                 setResponsePage(AssistantPage.class);
             }
         }.add(new SwIcon("icon", "circle-plus")).add(Sw.Behaviors.button().setSize(ButtonBehavior.Size.SMALL));
@@ -177,7 +177,9 @@ public class AssistantPage extends HelpDeskPage {
         if (ticketId == null) {
             return new WebMarkupContainer("viewTicket").setVisible(false);
         }
-        return new BookmarkablePageLink<Void>("viewTicket", TicketPage.class, TicketPage.parametersFor(ticketId))
+        // by path: the ticket page belongs to tickets' boundary
+        var href = RequestCycle.get().getUrlRenderer().renderContextRelativeUrl("/tickets/" + ticketId);
+        return new ExternalLink("viewTicket", href)
                 .add(new SwIcon("icon", "ticket"), new Label("label", "View ticket #" + ticketId))
                 .add(Sw.Behaviors.button(ButtonBehavior.Variant.SECONDARY).setSize(ButtonBehavior.Size.SMALL));
     }
@@ -186,10 +188,10 @@ public class AssistantPage extends HelpDeskPage {
     private Component question(Component... updates) {
         // the use case's rules again, checked here so that a refused question stays in the box; worded as the use case
         // words them (AssistantPage.properties)
-        return new SwMessageInput("question", text -> assistantService.ask(conversation(), text, principal()))
+        return new SwMessageInput("question", text -> assistant.ask(conversation(), text, principal()))
                 .setLabel("Your question")
                 .setPlaceholder("Ask about rules, amenities, maintenance...")
-                .setMaxLength(AssistantService.MAX_QUESTION_LENGTH)
+                .setMaxLength(HelpAssistant.MAX_QUESTION_LENGTH)
                 .setRequired(true)
                 .setUpdates(updates);
     }

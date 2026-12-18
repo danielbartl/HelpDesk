@@ -1,6 +1,2 @@
-/// What other slices may use: `StaffAPI` with `StaffDto`, and the staff pages. The slice's event,
-/// `StaffDeactivatedEvent`, lives in `entity` and is exposed on its own as the `events` named interface.
-@NamedInterface("boundary")
+/// The staff pages, the `Staff` facade they call, and `StaffMounts`. No other component uses it.
 package dev.sivalabs.helpdesk.staff.boundary;
-
-import org.springframework.modulith.NamedInterface;

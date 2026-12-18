@@ -3,11 +3,10 @@ package dev.sivalabs.helpdesk.tickets.boundary;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
-import dev.sivalabs.helpdesk.staff.boundary.StaffAPI;
-import dev.sivalabs.helpdesk.staff.boundary.StaffDto;
+import dev.sivalabs.helpdesk.staff.control.StaffDirectory;
+import dev.sivalabs.helpdesk.staff.entity.StaffMember;
 import dev.sivalabs.helpdesk.tickets.control.InvalidAssigneeException;
 import dev.sivalabs.helpdesk.tickets.control.InvalidStatusTransitionException;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.entity.TicketDetails;
 import java.io.Serializable;
 import java.util.List;
@@ -26,12 +25,12 @@ import org.jspecify.annotations.Nullable;
 class TicketAssignmentPanel extends GenericPanel<TicketDetails> {
 
     @SpringBean
-    private TicketService ticketService;
+    private Tickets tickets;
 
     @SpringBean
-    private StaffAPI staffAPI;
+    private StaffDirectory staffDirectory;
 
-    private IModel<List<StaffDto>> activeStaff;
+    private IModel<List<StaffMember>> activeStaff;
 
     private IModel<Assignment> assignment;
 
@@ -43,8 +42,9 @@ class TicketAssignmentPanel extends GenericPanel<TicketDetails> {
     protected void onInitialize() {
         super.onInitialize();
         var ticket = getModelObject();
-        activeStaff = LoadableDetachableModel.of(() ->
-                staffAPI.findStaffMembers().stream().filter(StaffDto::active).toList());
+        activeStaff = LoadableDetachableModel.of(() -> staffDirectory.findStaffMembers().stream()
+                .filter(StaffMember::active)
+                .toList());
         assignment = new CompoundPropertyModel<>(new Assignment(ticket.assignedTo()));
         add(card(heading(ticket), assignForm(ticket, staffId(), assign(ticket))));
     }
@@ -71,7 +71,7 @@ class TicketAssignmentPanel extends GenericPanel<TicketDetails> {
                         "staffId",
                         "Staff member",
                         activeStaff.map(
-                                staff -> staff.stream().map(StaffDto::id).toList()),
+                                staff -> staff.stream().map(StaffMember::id).toList()),
                         new LambdaChoiceRenderer<Long>(this::nameOf, String::valueOf),
                         "Choose a staff member")
                 .setRequired(true);
@@ -84,7 +84,7 @@ class TicketAssignmentPanel extends GenericPanel<TicketDetails> {
 
     private void assign(long ticketId, @Nullable Long staffId) {
         try {
-            var changed = ticketService.assignTicket(ticketId, staffId);
+            var changed = tickets.assignTicket(ticketId, staffId);
             getSession()
                     .success(
                             changed
@@ -99,7 +99,7 @@ class TicketAssignmentPanel extends GenericPanel<TicketDetails> {
     private String nameOf(@Nullable Long staffId) {
         return activeStaff.getObject().stream()
                 .filter(member -> member.id().equals(staffId))
-                .map(StaffDto::name)
+                .map(StaffMember::name)
                 .findFirst()
                 .orElse("the staff member");
     }

@@ -6,20 +6,21 @@ import static dev.sivalabs.helpdesk.tickets.entity.TicketPriority.LOW;
 import static dev.sivalabs.helpdesk.tickets.entity.TicketPriority.MEDIUM;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import dev.sivalabs.helpdesk.BaseIT;
+import dev.sivalabs.helpdesk.analytics.boundary.Analytics;
 import dev.sivalabs.helpdesk.analytics.boundary.Durations;
-import dev.sivalabs.helpdesk.analytics.control.AnalyticsService;
 import dev.sivalabs.helpdesk.analytics.control.Period;
-import dev.sivalabs.helpdesk.tickets.boundary.CountByGroup;
-import dev.sivalabs.helpdesk.tickets.boundary.DailyTicketFlow;
-import dev.sivalabs.helpdesk.tickets.boundary.ResolutionTimes;
-import dev.sivalabs.helpdesk.tickets.boundary.StaffPerformance;
-import dev.sivalabs.helpdesk.tickets.boundary.TicketAnalyticsAPI;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.tickets.control.TicketStatistics;
+import dev.sivalabs.helpdesk.tickets.entity.CountByGroup;
+import dev.sivalabs.helpdesk.tickets.entity.DailyTicketFlow;
+import dev.sivalabs.helpdesk.tickets.entity.ResolutionTimes;
+import dev.sivalabs.helpdesk.tickets.entity.StaffPerformance;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -45,7 +46,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The analytics slice's requirements (see its {@code package-info.java}), one or more tests each.
+ * The analytics component's requirements (see its {@code package-info.java}), one or more tests each.
  *
  * <p>Every test starts with the seeded categories, all active; the administrator, signed in; a resident, Priya; two
  * active staff members, Ravi and Anita; and two deactivated ones, Mohan and Kiran. Nobody handles a category and there
@@ -61,10 +62,10 @@ class AnalyticsTests extends BaseIT {
     static final LocalDate D1 = LocalDate.of(2026, 11, 1);
 
     @Autowired
-    TicketAnalyticsAPI analytics;
+    TicketStatistics analytics;
 
     @Autowired
-    AnalyticsService analyticsService;
+    Analytics dashboards;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -187,7 +188,7 @@ class AnalyticsTests extends BaseIT {
         ticket().status("CLOSED").add();
 
         // when
-        var dashboard = analyticsService.dashboard(Period.LAST_30_DAYS);
+        var dashboard = dashboards.dashboard(Period.LAST_30_DAYS);
 
         // then
         assertThat(dashboard.total()).isEqualTo(4);
@@ -272,7 +273,7 @@ class AnalyticsTests extends BaseIT {
         ticket().createdAt(now.minusDays(40)).resolvedAt(now.minusDays(39)).add();
 
         // when
-        var dashboard = analyticsService.dashboard(Period.LAST_30_DAYS);
+        var dashboard = dashboards.dashboard(Period.LAST_30_DAYS);
 
         // then
         assertThat(dashboard.created()).isEqualTo(2);
@@ -467,7 +468,7 @@ class AnalyticsTests extends BaseIT {
         var today = LocalDate.now(ZoneId.systemDefault());
 
         // when
-        var dashboard = analyticsService.dashboard(period);
+        var dashboard = dashboards.dashboard(period);
 
         // then
         assertThat(dashboard.to()).isEqualTo(today);
@@ -484,7 +485,7 @@ class AnalyticsTests extends BaseIT {
         var period = Period.ofDays(days);
 
         // when
-        var dashboard = analyticsService.dashboard(period);
+        var dashboard = dashboards.dashboard(period);
 
         // then
         assertThat(dashboard.flow()).hasSize(30);
@@ -510,7 +511,7 @@ class AnalyticsTests extends BaseIT {
     @DisplayName("R5.2 — rejects created vs. resolved for more than 366 days")
     void givenAPeriodOf367Days_whenTheAdminAsksForTheFlow_thenItIsRejectedButNot366() {
         // given
-        var longest = D1.plusDays(TicketAnalyticsAPI.MAX_DAYS - 1);
+        var longest = D1.plusDays(TicketStatistics.MAX_DAYS - 1);
 
         // when
         var flow = analytics.getCreatedVsResolved(D1, longest);
@@ -546,15 +547,10 @@ class AnalyticsTests extends BaseIT {
         signInAs(who.equals("Ravi") ? RAVI : PRIYA);
 
         // when
-        List<Runnable> asks = List.of(
-                () -> analyticsService.dashboard(Period.DEFAULT),
-                () -> analytics.getBreakdowns(),
-                () -> analytics.getCreatedVsResolved(D1, D1),
-                () -> analytics.getResolutionTimes(D1, D1),
-                () -> analytics.getStaffPerformance(D1, D1));
+        var outcome = catchThrowable(() -> dashboards.dashboard(Period.DEFAULT));
 
         // then
-        assertThat(asks).allSatisfy(ask -> assertThatThrownBy(ask::run).isInstanceOf(AccessDeniedException.class));
+        assertThat(outcome).isInstanceOf(AccessDeniedException.class);
     }
 
     @Test

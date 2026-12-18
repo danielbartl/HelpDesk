@@ -1,6 +1,5 @@
 package dev.sivalabs.helpdesk.tickets.entity;
 
-import dev.sivalabs.helpdesk.shared.BaseEntity;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -9,7 +8,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "tickets")
-public class TicketEntity extends BaseEntity {
+public class TicketEntity extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ticket_id_generator")

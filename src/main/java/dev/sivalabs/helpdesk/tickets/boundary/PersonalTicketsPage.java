@@ -5,10 +5,9 @@ import dev.jbaby.shadwick.components.SwLinkFilter;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.VisibleWhen;
 import dev.sivalabs.helpdesk.tickets.control.TicketScope;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatus;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
-import dev.sivalabs.helpdesk.users.AuthUtils;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AuthUtils;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -30,7 +29,7 @@ import org.springframework.security.access.AccessDeniedException;
 abstract class PersonalTicketsPage extends HelpDeskPage {
 
     @SpringBean
-    private TicketService ticketService;
+    private Tickets tickets;
 
     @SpringBean
     private AccessPolicy accessPolicy;
@@ -62,8 +61,7 @@ abstract class PersonalTicketsPage extends HelpDeskPage {
         if (!mayOpen(accessPolicy, principal())) {
             throw new AccessDeniedException("This list is not for " + principal());
         }
-        counts = LoadableDetachableModel.of(
-                () -> ticketService.countByStatus(scope, AuthUtils.getCurrentUserIdOrThrow()));
+        counts = LoadableDetachableModel.of(() -> tickets.countByStatus(scope, AuthUtils.getCurrentUserIdOrThrow()));
         add(empty(), toolbar(status(), newTicket()), tickets());
     }
 
@@ -91,8 +89,7 @@ abstract class PersonalTicketsPage extends HelpDeskPage {
         return new TicketTable(
                         "tickets",
                         getPageParameters(),
-                        pageable ->
-                                ticketService.findTickets(scope, AuthUtils.getCurrentUserIdOrThrow(), status, pageable),
+                        range -> tickets.findTickets(scope, AuthUtils.getCurrentUserIdOrThrow(), status, range),
                         "No tickets with this status.",
                         column())
                 .add(new VisibleWhen(hasTickets()));

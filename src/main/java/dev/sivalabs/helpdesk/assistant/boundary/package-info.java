@@ -1,5 +1,2 @@
-/// What other slices may use: the assistant page, which the application mounts.
-@NamedInterface("boundary")
+/// The assistant page, the `Assistant` facade it calls, and `AssistantMounts`. No other component uses it.
 package dev.sivalabs.helpdesk.assistant.boundary;
-
-import org.springframework.modulith.NamedInterface;

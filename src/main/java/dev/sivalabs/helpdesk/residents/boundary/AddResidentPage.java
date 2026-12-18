@@ -3,14 +3,13 @@ package dev.sivalabs.helpdesk.residents.boundary;
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
 import dev.sivalabs.helpdesk.residents.control.CreateResidentCmd;
-import dev.sivalabs.helpdesk.residents.control.ResidentService;
 import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
 import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
-import dev.sivalabs.helpdesk.users.EmailAlreadyExistsException;
+import dev.sivalabs.helpdesk.users.control.EmailAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
 import java.io.Serializable;
 import java.util.List;
@@ -29,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 public class AddResidentPage extends HelpDeskPage {
 
     @SpringBean
-    private ResidentService residentService;
+    private Residents residents;
 
     private IModel<NewResident> resident;
 
@@ -108,7 +107,7 @@ public class AddResidentPage extends HelpDeskPage {
 
     private void save(Form<?> form) {
         try {
-            residentService.createResident(resident.getObject().toCommand());
+            residents.createResident(resident.getObject().toCommand());
             getSession().success("Resident created successfully");
             setResponsePage(ResidentsPage.class);
         } catch (ConstraintViolationException rejection) {

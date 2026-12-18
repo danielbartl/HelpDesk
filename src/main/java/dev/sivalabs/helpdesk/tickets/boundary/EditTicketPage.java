@@ -11,11 +11,10 @@ import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
 import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
 import dev.sivalabs.helpdesk.tickets.control.InvalidTicketCategoryException;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.control.UpdateTicketCmd;
 import dev.sivalabs.helpdesk.tickets.entity.TicketDetails;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
 import jakarta.validation.ConstraintViolationException;
 import java.io.Serializable;
 import java.util.List;
@@ -39,7 +38,7 @@ import org.springframework.security.access.AccessDeniedException;
 public class EditTicketPage extends HelpDeskPage {
 
     @SpringBean
-    private TicketService ticketService;
+    private Tickets tickets;
 
     @SpringBean
     private CategoryCatalog categoryCatalog;
@@ -75,7 +74,7 @@ public class EditTicketPage extends HelpDeskPage {
         if (!accessPolicy.canUpdateTicketDetails(principal())) {
             throw new AccessDeniedException("Only administrators can edit tickets");
         }
-        var ticket = ticketService.getTicket(idParameter(), principal());
+        var ticket = tickets.getTicket(idParameter(), principal());
         changes = new CompoundPropertyModel<>(new Changes(ticket));
         add(card(form(titleField(), category(ticket.categoryId()), priority(), description(), cancel(), save())));
     }
@@ -146,7 +145,7 @@ public class EditTicketPage extends HelpDeskPage {
 
     private void save(Form<?> form) {
         try {
-            ticketService.updateTicket(changes.getObject().toCommand());
+            tickets.updateTicket(changes.getObject().toCommand());
             getSession().success("Ticket #" + idParameter() + " updated successfully");
             setResponsePage(TicketPage.class, TicketPage.parametersFor(idParameter()));
         } catch (ConstraintViolationException rejection) {

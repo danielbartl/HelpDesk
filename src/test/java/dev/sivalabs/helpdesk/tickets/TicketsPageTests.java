@@ -14,13 +14,13 @@ import dev.sivalabs.helpdesk.tickets.boundary.EditTicketPage;
 import dev.sivalabs.helpdesk.tickets.boundary.MyTicketsPage;
 import dev.sivalabs.helpdesk.tickets.boundary.NewTicketPage;
 import dev.sivalabs.helpdesk.tickets.boundary.TicketPage;
+import dev.sivalabs.helpdesk.tickets.boundary.Tickets;
 import dev.sivalabs.helpdesk.tickets.control.CreateTicketCmd;
 import dev.sivalabs.helpdesk.tickets.control.ImageUpload;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatus;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,7 +59,7 @@ class TicketsPageTests extends BaseIT {
     static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13};
 
     @Autowired
-    TicketService tickets;
+    Tickets tickets;
 
     @Autowired
     JdbcTemplate jdbcTemplate;

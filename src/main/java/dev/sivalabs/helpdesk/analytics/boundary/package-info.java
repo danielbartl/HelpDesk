@@ -1,5 +1,2 @@
-/// What other slices may use: the analytics page, which the application mounts.
-@NamedInterface("boundary")
+/// The analytics page, the `Analytics` facade it calls, and `AnalyticsMounts`. No other component uses it.
 package dev.sivalabs.helpdesk.analytics.boundary;
-
-import org.springframework.modulith.NamedInterface;

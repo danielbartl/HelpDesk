@@ -2,10 +2,9 @@ package dev.sivalabs.helpdesk.tickets.boundary;
 
 import dev.sivalabs.helpdesk.shell.boundary.Crumb;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.entity.TicketDetails;
 import dev.sivalabs.helpdesk.tickets.entity.TicketStatus;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
 import java.util.List;
 import org.apache.wicket.Component;
 import org.apache.wicket.model.IModel;
@@ -20,7 +19,7 @@ import org.apache.wicket.spring.injection.annot.SpringBean;
 public class TicketPage extends HelpDeskPage {
 
     @SpringBean
-    private TicketService ticketService;
+    private Tickets tickets;
 
     @SpringBean
     private AccessPolicy accessPolicy;
@@ -60,10 +59,10 @@ public class TicketPage extends HelpDeskPage {
 
     /** Loaded now, so that a ticket the user may not view is not found before anything renders. */
     private IModel<TicketDetails> ticket() {
-        return new LoadableDetachableModel<>(ticketService.getTicket(idParameter(), principal())) {
+        return new LoadableDetachableModel<>(tickets.getTicket(idParameter(), principal())) {
             @Override
             protected TicketDetails load() {
-                return ticketService.getTicket(idParameter(), principal());
+                return tickets.getTicket(idParameter(), principal());
             }
         };
     }

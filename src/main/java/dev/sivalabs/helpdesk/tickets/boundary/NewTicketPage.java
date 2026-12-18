@@ -15,10 +15,9 @@ import dev.sivalabs.helpdesk.tickets.control.ImageUpload;
 import dev.sivalabs.helpdesk.tickets.control.InvalidAttachmentException;
 import dev.sivalabs.helpdesk.tickets.control.InvalidTicketCategoryException;
 import dev.sivalabs.helpdesk.tickets.control.TicketImages;
-import dev.sivalabs.helpdesk.tickets.control.TicketService;
 import dev.sivalabs.helpdesk.tickets.entity.TicketPriority;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
-import dev.sivalabs.helpdesk.users.AuthUtils;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AuthUtils;
 import jakarta.validation.ConstraintViolationException;
 import java.io.Serializable;
 import java.util.List;
@@ -45,7 +44,7 @@ public class NewTicketPage extends HelpDeskPage {
     private static final String IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp";
 
     @SpringBean
-    private TicketService ticketService;
+    private Tickets tickets;
 
     @SpringBean
     private CategoryCatalog categoryCatalog;
@@ -134,7 +133,7 @@ public class NewTicketPage extends HelpDeskPage {
                 .setPlaceholder("Describe the issue and where it is (block, flat, floor).");
     }
 
-    /** The browser checks the count, size and type as images are picked; the slice checks the content (R2). */
+    /** The browser checks the count, size and type as images are picked; the component checks the content (R2). */
     private Component images() {
         return new SwFileDropzone("images", "Images")
                 .setAccept(IMAGE_TYPES)
@@ -155,7 +154,7 @@ public class NewTicketPage extends HelpDeskPage {
 
     private void save(Form<?> form) {
         try {
-            var id = ticketService.createTicket(ticket.getObject().toCommand(AuthUtils.getCurrentUserIdOrThrow()));
+            var id = tickets.createTicket(ticket.getObject().toCommand(AuthUtils.getCurrentUserIdOrThrow()));
             getSession().success("Ticket #" + id + " created successfully");
             setResponsePage(TicketList.of(accessPolicy, principal()).page());
         } catch (ConstraintViolationException rejection) {

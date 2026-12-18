@@ -1,13 +1,12 @@
 package dev.sivalabs.helpdesk.categories.entity;
 
-import dev.sivalabs.helpdesk.shared.BaseEntity;
 import jakarta.persistence.*;
 import org.jspecify.annotations.Nullable;
 
 /** One category. It keeps its own rules on names and descriptions; uniqueness needs the others, so control checks it. */
 @Entity
 @Table(name = "categories")
-public class CategoryEntity extends BaseEntity {
+public class CategoryEntity extends AuditedEntity {
     public static final int MAX_NAME_LENGTH = 100;
     public static final int MAX_DESCRIPTION_LENGTH = 500;
 

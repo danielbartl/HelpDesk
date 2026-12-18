@@ -1,12 +1,11 @@
 package dev.sivalabs.helpdesk.tickets.entity;
 
-import dev.sivalabs.helpdesk.shared.BaseEntity;
 import jakarta.persistence.*;
 
 /** An image attached to a ticket, stored in the database. */
 @Entity
 @Table(name = "ticket_attachments")
-public class TicketAttachmentEntity extends BaseEntity {
+public class TicketAttachmentEntity extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ticket_attachment_id_generator")

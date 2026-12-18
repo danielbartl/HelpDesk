@@ -1,5 +1,2 @@
-/// What the application may use: the resident pages. No other slice calls this one.
-@NamedInterface("boundary")
+/// The resident pages, the `Residents` facade they call, and `ResidentMounts`. No other component uses it.
 package dev.sivalabs.helpdesk.residents.boundary;
-
-import org.springframework.modulith.NamedInterface;

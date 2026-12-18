@@ -2,6 +2,9 @@ package dev.sivalabs.helpdesk.users;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import org.junit.jupiter.api.Test;
 
 class AccessPolicyTests {

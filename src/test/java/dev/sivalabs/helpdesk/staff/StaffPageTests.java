@@ -14,9 +14,9 @@ import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.categories.entity.Category;
 import dev.sivalabs.helpdesk.staff.boundary.AddStaffMemberPage;
 import dev.sivalabs.helpdesk.staff.boundary.EditStaffMemberPage;
+import dev.sivalabs.helpdesk.staff.boundary.Staff;
 import dev.sivalabs.helpdesk.staff.boundary.StaffPage;
 import dev.sivalabs.helpdesk.staff.control.CreateStaffCmd;
-import dev.sivalabs.helpdesk.staff.control.StaffService;
 import dev.sivalabs.helpdesk.staff.control.UpdateStaffCmd;
 import dev.sivalabs.helpdesk.staff.entity.StaffMember;
 import java.util.Arrays;
@@ -49,7 +49,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @WithUserDetails(value = "admin@gmail.com", setupBefore = TestExecutionEvent.TEST_EXECUTION)
 class StaffPageTests extends BaseIT {
     @Autowired
-    StaffService staff;
+    Staff staff;
 
     @Autowired
     CategoryCatalog categories;
@@ -274,7 +274,7 @@ class StaffPageTests extends BaseIT {
                 member.id(), member.name(), member.email(), member.mobile(), member.permanentAddress(), ids));
     }
 
-    /** Deactivates the category as the categories slice does it; its own tests cover how. */
+    /** Deactivates the category as the categories component does it; its own tests cover how. */
     void deactivateTheCategory(String name) {
         tx.executeWithoutResult(s -> jdbcTemplate.update(
                 "update categories set active = false where id = ?",

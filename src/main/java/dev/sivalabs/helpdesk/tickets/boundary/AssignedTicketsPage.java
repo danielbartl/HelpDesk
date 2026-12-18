@@ -2,7 +2,7 @@ package dev.sivalabs.helpdesk.tickets.boundary;
 
 import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.sivalabs.helpdesk.tickets.control.TicketScope;
-import dev.sivalabs.helpdesk.users.AccessPolicy;
+import dev.sivalabs.helpdesk.users.control.AccessPolicy;
 import org.apache.wicket.Component;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.request.mapper.parameter.PageParameters;

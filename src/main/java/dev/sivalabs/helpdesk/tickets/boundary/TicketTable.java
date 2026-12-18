@@ -5,6 +5,8 @@ import dev.jbaby.shadwick.components.TableQuery;
 import dev.jbaby.shadwick.components.table.SwBadgeColumn;
 import dev.jbaby.shadwick.components.table.SwDateColumn;
 import dev.jbaby.shadwick.components.table.SwLinkColumn;
+import dev.sivalabs.helpdesk.tickets.entity.FoundTickets;
+import dev.sivalabs.helpdesk.tickets.entity.TicketRange;
 import dev.sivalabs.helpdesk.tickets.entity.TicketSummary;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -23,10 +25,6 @@ import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.danekja.java.util.function.serializable.SerializableFunction;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 
 /**
  * A list of tickets, {@value #PAGE_SIZE} to a page, sortable by number, title, creation and last update, each title
@@ -44,13 +42,13 @@ class TicketTable extends SwDataTable<TicketSummary, String> {
     }
 
     /**
-     * @param tickets the page of tickets for a request, sorted as asked or, unsorted, as the slice lists them
+     * @param tickets the page of tickets for a request, sorted as asked or, unsorted, as the component lists them
      * @param noMatch what the table says when the user's filter leaves no ticket
      */
     TicketTable(
             String id,
             PageParameters parameters,
-            SerializableFunction<Pageable, Page<TicketSummary>> tickets,
+            SerializableFunction<TicketRange, FoundTickets> tickets,
             String noMatch,
             Column... optional) {
         super(id, columns(Set.of(optional)), new Tickets(tickets), PAGE_SIZE);
@@ -111,36 +109,31 @@ class TicketTable extends SwDataTable<TicketSummary, String> {
         }
     }
 
-    /** Asks the slice for one page at a time, in the order the table's header chose. */
+    /** Asks the component for one page at a time, in the order the table's header chose. */
     private static final class Tickets extends SortableDataProvider<TicketSummary, String> {
-        private final SerializableFunction<Pageable, Page<TicketSummary>> tickets;
+        private final SerializableFunction<TicketRange, FoundTickets> tickets;
 
-        Tickets(SerializableFunction<Pageable, Page<TicketSummary>> tickets) {
+        Tickets(SerializableFunction<TicketRange, FoundTickets> tickets) {
             this.tickets = tickets;
         }
 
         @Override
         public Iterator<? extends TicketSummary> iterator(long first, long count) {
-            return tickets.apply(PageRequest.of((int) (first / count), (int) count, sort()))
-                    .iterator();
+            var sort = getSort();
+            var range = sort == null
+                    ? new TicketRange((int) (first / count), (int) count, null, false)
+                    : new TicketRange((int) (first / count), (int) count, sort.getProperty(), sort.isAscending());
+            return tickets.apply(range).tickets().iterator();
         }
 
         @Override
         public long size() {
-            return tickets.apply(PageRequest.of(0, 1)).getTotalElements();
+            return tickets.apply(TicketRange.first(1)).total();
         }
 
         @Override
         public IModel<TicketSummary> model(TicketSummary ticket) {
             return Model.of(ticket);
-        }
-
-        private Sort sort() {
-            var sort = getSort();
-            if (sort == null) {
-                return Sort.unsorted();
-            }
-            return Sort.by(sort.isAscending() ? Sort.Direction.ASC : Sort.Direction.DESC, sort.getProperty());
         }
     }
 }

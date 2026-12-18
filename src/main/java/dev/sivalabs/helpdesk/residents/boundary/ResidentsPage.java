@@ -2,7 +2,6 @@ package dev.sivalabs.helpdesk.residents.boundary;
 
 import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.shadwick.components.SwTable;
-import dev.sivalabs.helpdesk.residents.control.ResidentService;
 import dev.sivalabs.helpdesk.residents.entity.Resident;
 import dev.sivalabs.helpdesk.shell.boundary.ActiveBadge;
 import dev.sivalabs.helpdesk.shell.boundary.AddLink;
@@ -25,7 +24,7 @@ public class ResidentsPage extends HelpDeskPage {
     private static final String NONE = "-";
 
     @SpringBean
-    private ResidentService residentService;
+    private Residents registry;
 
     private IModel<List<Resident>> residents;
 
@@ -46,7 +45,7 @@ public class ResidentsPage extends HelpDeskPage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        residents = LoadableDetachableModel.of(() -> residentService.findResidents());
+        residents = LoadableDetachableModel.of(() -> registry.findResidents());
         add(addLink(), table(rows()), empty());
     }
 

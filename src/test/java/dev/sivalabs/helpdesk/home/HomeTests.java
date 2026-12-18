@@ -7,10 +7,10 @@ import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
 import dev.sivalabs.helpdesk.home.boundary.HomePage;
 import dev.sivalabs.helpdesk.home.boundary.LandingPage;
-import dev.sivalabs.helpdesk.home.control.ShortcutService;
+import dev.sivalabs.helpdesk.home.control.Shortcuts;
 import dev.sivalabs.helpdesk.home.entity.Shortcut;
-import dev.sivalabs.helpdesk.users.Role;
-import dev.sivalabs.helpdesk.users.SecurityUser;
+import dev.sivalabs.helpdesk.users.entity.Role;
+import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import org.apache.wicket.util.tester.WicketTester;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +22,7 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.test.context.TestSecurityContextHolder;
 
 /**
- * The home slice's requirements (see its {@code package-info.java}): the landing page visitors see and the home page
+ * The home component's requirements (see its {@code package-info.java}): the landing page visitors see and the home page
  * with each role's shortcuts.
  *
  * <p>Nobody is signed in until the test's given says who opens the page.
@@ -33,7 +33,7 @@ class HomeTests extends BaseIT {
     static final SecurityUser RAVI = new SecurityUser(901L, "Ravi Kumar", "ravi@example.com", "x", Role.ROLE_STAFF);
 
     @Autowired
-    ShortcutService shortcuts;
+    Shortcuts shortcuts;
 
     WicketTester tester;
 

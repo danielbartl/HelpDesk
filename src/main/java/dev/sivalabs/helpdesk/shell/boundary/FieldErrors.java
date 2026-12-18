@@ -8,7 +8,7 @@ import org.apache.wicket.Component;
 import org.apache.wicket.markup.html.form.Form;
 
 /**
- * Shows the rules a use case rejected next to the fields they concern, so that the rules live once, in the slice's
+ * Shows the rules a use case rejected next to the fields they concern, so that the rules live once, in the component's
  * control, and the page only names its fields like the command's components.
  */
 public final class FieldErrors {

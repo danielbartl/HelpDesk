@@ -1,12 +1,11 @@
 package dev.sivalabs.helpdesk.tickets.entity;
 
-import dev.sivalabs.helpdesk.shared.BaseEntity;
 import jakarta.persistence.*;
 
 /** A comment on a ticket; the author belongs to the users module, so is referenced by id only. */
 @Entity
 @Table(name = "comments")
-public class CommentEntity extends BaseEntity {
+public class CommentEntity extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "comment_id_generator")

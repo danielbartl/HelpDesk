@@ -13,9 +13,9 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
 
 import dev.sivalabs.helpdesk.BaseIT;
-import dev.sivalabs.helpdesk.shared.email.EmailAPI;
+import dev.sivalabs.helpdesk.notifications.control.Emails;
 import dev.sivalabs.helpdesk.staff.entity.StaffDeactivatedEvent;
-import dev.sivalabs.helpdesk.tickets.boundary.TicketMessagingConfig;
+import dev.sivalabs.helpdesk.tickets.control.TicketMessagingConfig;
 import dev.sivalabs.helpdesk.tickets.entity.TicketAssignedEvent;
 import dev.sivalabs.helpdesk.tickets.entity.TicketCommentAddedEvent;
 import dev.sivalabs.helpdesk.tickets.entity.TicketCreatedEvent;
@@ -47,7 +47,7 @@ class TicketNotificationTests extends BaseIT {
     static final String CC = "admin@gmail.com";
 
     @MockitoBean
-    EmailAPI emailAPI;
+    Emails emails;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -66,8 +66,8 @@ class TicketNotificationTests extends BaseIT {
     RabbitTemplate rabbitTemplate;
 
     /**
-     * Deactivates the staff member as the staff slice does it, in one transaction: the account becomes inactive and
-     * {@link StaffDeactivatedEvent} is published. The staff slice's own tests cover when it publishes the event.
+     * Deactivates the staff member as the staff component does it, in one transaction: the account becomes inactive and
+     * {@link StaffDeactivatedEvent} is published. The staff component's own tests cover when it publishes the event.
      */
     void deactivate(long staffId) {
         tx.executeWithoutResult(s -> {
@@ -89,7 +89,7 @@ class TicketNotificationTests extends BaseIT {
                 insert into tickets(id, title, description, priority, status, category_id, created_by, assigned_to)
                 values (1, 'Power outage', 'No power', 'HIGH', 'OPEN', 2, 900, 901)
                 """);
-        clearInvocations(emailAPI);
+        clearInvocations(emails);
     }
 
     record Sent(List<String> to, List<String> cc, String subject, String body) {}
@@ -104,7 +104,7 @@ class TicketNotificationTests extends BaseIT {
                 .until(
                         () -> {
                             try {
-                                verify(emailAPI, atLeastOnce())
+                                verify(emails, atLeastOnce())
                                         .sendHtml(
                                                 anyString(),
                                                 to.capture(),
@@ -228,7 +228,7 @@ class TicketNotificationTests extends BaseIT {
         assertThat(sent.body()).contains("previous assignee was deactivated");
     }
 
-    /** Sends the event as the tickets slice does once its change is committed. */
+    /** Sends the event as the tickets component does once its change is committed. */
     void send(TicketEvent event) {
         rabbitTemplate.convertAndSend(TicketMessagingConfig.EXCHANGE, TicketMessagingConfig.routingKey(event), event);
     }

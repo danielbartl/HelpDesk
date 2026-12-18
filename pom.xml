@@ -15,13 +15,9 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <java.version>25</java.version>
-        <spring-modulith.version>2.2.0</spring-modulith.version>
+        <fullstack4j.version>0.8.0-SNAPSHOT</fullstack4j.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <tc-mailpit.version>1.4.0</tc-mailpit.version>
-        <wicket.version>11.1.0</wicket.version>
-        <wicket-spring-boot-starter.version>0.4.0</wicket-spring-boot-starter.version>
-        <shadwick.version>0.4.0</shadwick.version>
-        <wicket-testkit.version>0.5.0</wicket-testkit.version>
         <datasource-micrometer-spring-boot.version>2.3.1</datasource-micrometer-spring-boot.version>
         <bootui.version>2.6.0</bootui.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
@@ -29,7 +25,6 @@
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <spotless.version>3.12.0</spotless.version>
         <archunit.version>1.5.1</archunit.version>
-        <taikai.version>3.0.1</taikai.version>
         <dockerImageName>sivaprasadreddy/${project.artifactId}</dockerImageName>
     </properties>
     <dependencyManagement>
@@ -41,10 +36,11 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!-- Pins the fullstack4j starters, Spring Modulith, Wicket, Shadwick and the testkit -->
             <dependency>
-                <groupId>org.springframework.modulith</groupId>
-                <artifactId>spring-modulith-bom</artifactId>
-                <version>${spring-modulith.version}</version>
+                <groupId>dev.jbaby</groupId>
+                <artifactId>fullstack4j-dependencies</artifactId>
+                <version>${fullstack4j.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -90,26 +86,26 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
-        <!-- The web pages: Wicket with Shadwick components. Thymeleaf above renders only the emails. The starter
-             registers the Wicket filter and fits Wicket to Spring Security. -->
+        <!-- The web pages: Wicket with Shadwick components, in business components on Spring Modulith. Thymeleaf above
+             renders only the emails. Through the Wicket Spring Boot starter, the fullstack4j starter registers the
+             Wicket filter and fits Wicket to Spring Security. -->
         <dependency>
             <groupId>dev.jbaby</groupId>
-            <artifactId>wicket-spring-boot-starter</artifactId>
-            <version>${wicket-spring-boot-starter.version}</version>
+            <artifactId>fullstack4j-spring-boot-starter</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.apache.wicket</groupId>
-            <artifactId>wicket-extensions</artifactId>
-            <version>${wicket.version}</version>
-        </dependency>
+        <!-- The Shadwick add-on -->
         <dependency>
             <groupId>dev.jbaby</groupId>
             <artifactId>shadwick</artifactId>
-            <version>${shadwick.version}</version>
         </dependency>
+        <!-- The JPA add-on: Spring Data JPA and Spring Modulith's event publication registry on it -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-starter-jpa</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -123,10 +119,6 @@
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-starter-core</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.modulith</groupId>
@@ -221,34 +213,12 @@
         </dependency>
         <dependency>
             <groupId>dev.jbaby</groupId>
-            <artifactId>wicket-spring-boot-starter-test</artifactId>
-            <version>${wicket-spring-boot-starter.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>dev.jbaby</groupId>
-            <artifactId>wicket-testkit</artifactId>
-            <version>${wicket-testkit.version}</version>
+            <artifactId>fullstack4j-spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-testcontainers</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>testcontainers-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -286,12 +256,6 @@
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
             <version>${archunit.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.enofex</groupId>
-            <artifactId>taikai</artifactId>
-            <version>${taikai.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
