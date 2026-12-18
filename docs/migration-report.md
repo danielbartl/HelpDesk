@@ -8,8 +8,8 @@ says what happened in HelpDesk and what would fix it. Kept up to date slice by s
 layouts are gone; Thymeleaf renders only the emails.
 
 Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.1.0 (was 11.0.0), Shadwick 0.4.0 (was 0.3.0), the
-Wicket Spring Boot starter 0.4.0 (was wired by hand), wicket-testkit 0.5.0 (was 0.4.0), fullstack4j skill (starters
-0.7.0 not used), JDK 25.
+Wicket Spring Boot starter 0.4.0 (was wired by hand), wicket-testkit 0.5.0 (was 0.4.0), the fullstack4j
+starters 0.8.0 (0.7.0 couldn't be used, see F1) and the fullstack4j skill, JDK 25.
 
 ## fullstack4j
 
@@ -25,8 +25,8 @@ skill.
 **Status (2026-12-18):** the fullstack4j starter 0.8.0 and its skill close the rest. F1: one starter on Wicket 11.1 and
 Spring Boot 4.2, with add-ons for MongoDB, JPA, Wicket Oat and Shadwick whose versions the `fullstack4j-dependencies`
 BOM pins. F4: business components in BCE shape are the starter's only layout, checked by `Fullstack4jRules`. F7 and F9:
-the skill is on Wicket 11 (JDK 21 or later), mentions Shadwick and shows the page shape. HelpDesk now uses the starter
-with the JPA and Shadwick add-ons (built against 0.8.0-SNAPSHOT until the release), every component is in BCE shape,
+the skill is on Wicket 11 (JDK 25 or later), mentions Shadwick and shows the page shape. HelpDesk now uses the starter
+with the JPA and Shadwick add-ons, every component is in BCE shape,
 and its own BCE rules and the DevTools line for Shadwick's jar are gone. The JPA add-on brings Spring Modulith's event
 publication registry, whose table `V006__create_event_publication_table.sql` creates.
 
@@ -39,6 +39,11 @@ administrator). `./mvnw verify -Dfullstack4j.docs` writes the system document to
 screenshots from `ScreenTourTests` and `BlankSlateScreenTourTests` (Playwright, test scope). The new rule that every
 facade method has a caller found nothing in HelpDesk. The document shows one gap: `notifications` has no
 requirements.
+
+**Status (2026-12-18, after the release):** HelpDesk is on the released 0.8.0, without code changes. The fullstack4j skill, the Shadwick skill
+and the brief skills now come from the fullstack4j marketplace (`.claude/settings.json`) instead of copies in
+`.claude/skills`. The system document lists three components without a spec: `notifications`, `knowledgebase` and
+`users`.
 
 ### F1 — Starters can't be used with Shadwick or with JPA (improvement)
 `fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`

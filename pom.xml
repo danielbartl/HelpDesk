@@ -15,7 +15,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <java.version>25</java.version>
-        <fullstack4j.version>0.8.0-SNAPSHOT</fullstack4j.version>
+        <fullstack4j.version>0.8.0</fullstack4j.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <tc-mailpit.version>1.4.0</tc-mailpit.version>
         <datasource-micrometer-spring-boot.version>2.3.1</datasource-micrometer-spring-boot.version>

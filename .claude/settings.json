@@ -1,0 +1,16 @@
+{
+  "extraKnownMarketplaces": {
+    "fullstack4j": {
+      "source": {
+        "source": "github",
+        "repo": "danielbartl/fullstack4j-skill"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "fullstack4j@fullstack4j": true,
+    "shadwick@fullstack4j": true,
+    "system-brief@fullstack4j": true,
+    "capability-brief@fullstack4j": true
+  }
+}
