@@ -38,7 +38,7 @@ Install Playwright's Chromium once for the version in the build. Then run verifi
 ./mvnw clean verify -Dfullstack4j.docs
 ```
 
-Open `target/fullstack4j-docs/index.html` in a browser. Copy the entire `fullstack4j-docs` directory to share it offline. Maven's `clean` removes these generated files.
+Open `target/fullstack4j-docs/index.html` in a browser. Copy the entire `fullstack4j-docs` directory to share it offline. The [website](../site/README.md) shows it next to the story of the migration. Maven's `clean` removes these generated files.
 
 | Output | How to use it |
 | --- | --- |

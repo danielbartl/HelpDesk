@@ -11,7 +11,9 @@
 |---|---|
 | ![All tickets in the original HelpDesk](https://raw.githubusercontent.com/danielbartl/HelpDesk/0d6a44b0a10f178f47e85726a7122e2b8cfb18b8/docs/assets/tickets.png) | ![All tickets in this version](docs/assets/tickets.png) |
 
-The [migration report](docs/migration-report.md) says what the move brought to light, and what the libraries learned
+The [website](https://danielbartl.github.io/HelpDesk/) shows what changed and the
+[system document](https://danielbartl.github.io/HelpDesk/system/index.html): every requirement with the test that proves
+it, and every page. The [migration report](docs/migration-report.md) says what the move brought to light, and what the libraries learned
 from it.
 
 | Branch | What it holds |

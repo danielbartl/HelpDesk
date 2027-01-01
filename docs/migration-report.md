@@ -367,6 +367,12 @@ under neither Changed nor the removable workarounds.
 **Suggestion:** a line under Changed: an application that made `getBox().getInput()` required words the message
 with `SwMessageInput.required` now, or calls `setRequired(true)`. Still missing from the released 0.4.0 changelog.
 
+### S17 — Axis labels repeat when a chart's numbers are small (bug, analytics)
+With `ValueFormat.INTEGER` and a highest value of 2, the axis of "Created vs. resolved" reads 0, 0, 1, 2, 2: its ticks
+are 0, 0.5, 1, 1.5 and 2, and the format rounds them. Found in 0.4.1 in the system document's screenshots.
+
+**Suggestion:** ticks at least 1 apart when the axis shows whole numbers.
+
 ## wicket-testkit
 
 **Status (2026-12-17):** wicket-testkit 0.5.0 closes T1–T6: `sameOrigin()`, `assertStatus`, `texts`, `assertText`

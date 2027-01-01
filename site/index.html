@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HelpDesk, from Thymeleaf and htmx to Fullstack4j</title>
+<meta name="description" content="What changed when HelpDesk moved from Thymeleaf and htmx to Fullstack4j: the pages, the requirements and the code.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<nav class="site" aria-label="Site"><a class="brand" href="index.html">HelpDesk</a><ul><li><a href="#screens">Screens</a></li><li><a href="#requirements">Requirements</a></li><li><a href="#code">Code</a></li><li><a href="#way">The way there</a></li><li><a href="system/index.html">System document</a></li></ul></nav>
+<main>
+  <header class="intro">
+    <h1>It looks the same. That was the idea.</h1>
+    <p class="lead">This is <a href="https://github.com/sivaprasadreddy/helpdesk">HelpDesk</a> by Siva Prasad Reddy K., where the residents of a community report problems and staff members solve them. It moved from Thymeleaf and htmx to Fullstack4j: Spring Boot, Apache Wicket and Spring Modulith, with every requirement written down and proved by a test.</p>
+    <p class="ways"><a class="button" href="system/index.html">See the system document</a> <a class="button quiet" href="https://github.com/danielbartl/HelpDesk/tree/fullstack4j-helpdesk">Read the code</a></p>
+  </header>
+
+  <h2 id="screens">Before and now</h2>
+  <p>The same pages, each application with its own sample data. The yellow bar belongs to the demo: it switches between the roles. Select a picture to see it in full.</p>
+  <div class="pairs">
+    <section class="pair" aria-labelledby="p-tickets">
+      <div class="pair-words"><h3 id="p-tickets">All tickets</h3><p>The same columns, filters and sorting.</p></div>
+      <figure class="was"><a href="before/tickets.png"><img src="before/tickets.png" width="1280" height="800" loading="lazy" alt="The old list of all tickets: filters above a table"></a><figcaption>Before</figcaption></figure>
+      <figure class="now"><a href="system/screens/full/administrator-tickets.png"><img src="system/screens/full/administrator-tickets.png" width="1280" height="800" loading="lazy" alt="The new list of all tickets with the same filters and columns"></a><figcaption>Now</figcaption></figure>
+    </section>
+    <section class="pair" aria-labelledby="p-ticket">
+      <div class="pair-words"><h3 id="p-ticket">A ticket</h3><p>Its details, the steps it can take next and its comments, in the same order.</p></div>
+      <figure class="was"><a href="before/ticket.png"><img src="before/ticket.png" width="1280" height="800" loading="lazy" alt="The old page of a ticket"></a><figcaption>Before</figcaption></figure>
+      <figure class="now"><a href="system/screens/full/administrator-tickets-101-a-ticket-as-the-administrator.png"><img src="system/screens/full/administrator-tickets-101-a-ticket-as-the-administrator.png" width="1280" height="800" loading="lazy" alt="The new page of a ticket, with a comment of a staff member"></a><figcaption>Now</figcaption></figure>
+    </section>
+    <section class="pair" aria-labelledby="p-new">
+      <div class="pair-words"><h3 id="p-new">Reporting a problem</h3><p>The same form, but a double click on the button now makes one ticket.</p></div>
+      <figure class="was"><a href="before/new-ticket.png"><img src="before/new-ticket.png" width="1280" height="800" loading="lazy" alt="The old form for a new ticket"></a><figcaption>Before</figcaption></figure>
+      <figure class="now"><a href="system/screens/full/resident-tickets-new.png"><img src="system/screens/full/resident-tickets-new.png" width="1280" height="800" loading="lazy" alt="The new form for a new ticket"></a><figcaption>Now</figcaption></figure>
+    </section>
+    <section class="pair" aria-labelledby="p-staff">
+      <div class="pair-words"><h3 id="p-staff">The staff</h3><p>Who works here, and which kinds of work each one handles.</p></div>
+      <figure class="was"><a href="before/staff.png"><img src="before/staff.png" width="1280" height="800" loading="lazy" alt="The old list of staff members"></a><figcaption>Before</figcaption></figure>
+      <figure class="now"><a href="system/screens/full/administrator-admin-staff.png"><img src="system/screens/full/administrator-admin-staff.png" width="1280" height="800" loading="lazy" alt="The new list of staff members"></a><figcaption>Now</figcaption></figure>
+    </section>
+  </div>
+
+  <h2 id="requirements">What changed for the people who use it</h2>
+  <p>Writing down what each part promises showed where it didn’t keep the promise. Each number leads to the requirement that settles it now.</p>
+  <ul class="changes">
+    <li><h3>A resident can be edited and deactivated.</h3><p>Once added, a resident could not be changed. Now someone who moves out loses access and can get it back.</p><p class="reqs"><a class="req" href="system/residents.html#R4.1">residents R4.1</a> <a class="req" href="system/residents.html#R5.1">residents R5.1</a> <a class="req" href="system/residents.html#R5.5">residents R5.5</a></p></li>
+    <li><h3>Whoever is deactivated is signed out at once.</h3><p>They used to stay signed in until their session ended.</p><p class="reqs"><a class="req" href="system/residents.html#R5.2">residents R5.2</a> <a class="req" href="system/staff.html#R4.5">staff R4.5</a></p></li>
+    <li><h3>No email gets lost when the message broker is down.</h3><p>The event was logged and gone, and nobody was told about the ticket. Now it is sent again every minute until it goes through.</p><p class="reqs"><a class="req" href="system/tickets.html#R10.4">tickets R10.4</a></p></li>
+    <li><h3>A double click makes one ticket.</h3><p>That goes for the form and for a draft of the assistant.</p><p class="reqs"><a class="req" href="system/tickets.html#R1.8">tickets R1.8</a> <a class="req" href="system/assistant.html#R3.6">assistant R3.6</a></p></li>
+    <li><h3>Saving without a change tells nobody.</h3><p>Everyone concerned got an email, although nothing was different.</p><p class="reqs"><a class="req" href="system/tickets.html#R7.7">tickets R7.7</a></p></li>
+    <li><h3>Deactivated people get no emails.</h3><p>A staff member who had left still got the details of the tickets that were handed over.</p><p class="reqs"><a class="req" href="system/notifications.html#R1.4">notifications R1.4</a></p></li>
+    <li><h3>The assistant recovers by itself.</h3><p>When the AI model could not be reached at the start, it knew only part of the documents until somebody restarted the application.</p><p class="reqs"><a class="req" href="system/knowledgebase.html#R1.6">knowledgebase R1.6</a></p></li>
+    <li><h3>A password that is too long gets a message.</h3><p>Above 72 bytes, the page used to fail.</p><p class="reqs"><a class="req" href="system/residents.html#R2.11">residents R2.11</a> <a class="req" href="system/staff.html#R2.11">staff R2.11</a></p></li>
+  </ul>
+  <p>What stayed the same: the three roles and what each may do, the way a ticket goes from open to closed, the assistant, and the tools for AI clients.</p>
+
+  <h2 id="code">What changed in the code</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="What changed in the code"><table>
+    <thead><tr><th scope="col"><span class="hidden">What</span></th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Pages</th><td data-when="Before">Spring MVC controllers, Thymeleaf templates with Shadleaf, and htmx</td><td data-when="Now"><a href="https://wicket.apache.org/">Apache Wicket</a> pages with <a href="https://shadwick.dev/">Shadwick</a> components</td></tr>
+      <tr><th scope="row">Structure</th><td data-when="Before">Modules checked by Spring Modulith, with shared <code>config</code> and <code>shared</code> packages</td><td data-when="Now">Eleven components, each split into <code>boundary</code>, <code>control</code> and <code>entity</code>, checked by Spring Modulith and the Fullstack4j rules</td></tr>
+      <tr><th scope="row">Requirements</th><td data-when="Before">A checklist of 32 items</td><td data-when="Now">261, next to the code they describe, each proved by a test with its number</td></tr>
+      <tr><th scope="row">Look</th><td data-when="Before">A theme of its own: 204 lines of styles, with a font from Google</td><td data-when="Now">Shadwick’s Siva skin, which was made from that theme, and 8 lines for the logo</td></tr>
+      <tr><th scope="row">Notifications</th><td data-when="Before">Sent to RabbitMQ once, after the change was saved</td><td data-when="Now">Kept in the database until RabbitMQ has confirmed them</td></tr>
+      <tr><th scope="row">The log</th><td data-when="Before">Showed email addresses and password hashes with each statement</td><td data-when="Now">Shows the statements without their values</td></tr>
+      <tr><th scope="row">A failed local migration</th><td data-when="Before">Wiped the database and started over</td><td data-when="Now">Stops the start and leaves the data alone</td></tr>
+      <tr><th scope="row">Page templates</th><td data-when="Before">About 1,300 lines of HTML</td><td data-when="Now">About 600 lines of HTML</td></tr>
+      <tr><th scope="row">Java code</th><td data-when="Before">About 4,400 lines</td><td data-when="Now">About 7,900 lines: the pages are Java now, and the system does more</td></tr>
+      <tr><th scope="row">Test methods</th><td data-when="Before">200</td><td data-when="Now">424, at the end of the migration</td></tr>
+      <tr><th scope="row">What stayed</th><td data-when="Before">Java 25, Spring Boot 4.2, PostgreSQL with JPA and Flyway, RabbitMQ, Spring AI</td><td data-when="Now">The same</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="way">The way there</h2>
+  <p>Each step links to its main commits. What the libraries learned on the way is in the <a href="https://github.com/danielbartl/HelpDesk/blob/fullstack4j-helpdesk/docs/migration-report.md">migration report</a>.</p>
+  <ol class="steps">
+    <li><h3>Page by page</h3><p>Wicket came in next to Spring MVC. Categories went first, then residents, staff, tickets, the figures and the assistant. The application worked after every step.</p><p class="reqs"><a class="req" href="https://github.com/danielbartl/HelpDesk/commit/d17e8cd">categories</a> <a class="req" href="https://github.com/danielbartl/HelpDesk/commit/8a7a4ef">tickets</a> <a class="req" href="https://github.com/danielbartl/HelpDesk/commit/6792de5">assistant</a></p></li>
+    <li><h3>The end of the old pages</h3><p>When the start, sign-in and error pages had moved too, Shadleaf and htmx left. Thymeleaf stayed for the emails.</p><p class="reqs"><a class="req" href="https://github.com/danielbartl/HelpDesk/commit/eee6cb4">the last pages</a> <a class="req" href="https://github.com/danielbartl/HelpDesk/commit/6088b5a">the last of the old code</a></p></li>
+    <li><h3>The briefs</h3><p>What the system is for and what each capability does was written down, and the gaps were put to the person who decides.</p><p class="reqs"><a class="req" href="https://github.com/danielbartl/HelpDesk/commit/2360778">the briefs</a></p></li>
+    <li><h3>Components</h3><p>Every package became a business component with its specification. Sample data and a tour through the pages brought the system document.</p><p class="reqs"><a class="req" href="https://github.com/danielbartl/HelpDesk/commit/33ed877">the first component</a> <a class="req" href="https://github.com/danielbartl/HelpDesk/commit/acc61c3">all of them</a> <a class="req" href="https://github.com/danielbartl/HelpDesk/commit/31e7094">the system document</a></p></li>
+    <li><h3>A review</h3><p>Reading the whole code again found the faults listed above. Each fix came with a requirement or a test.</p><p class="reqs"><a class="req" href="https://github.com/danielbartl/HelpDesk/commit/24d4e9c">the review</a> <a class="req" href="https://github.com/danielbartl/HelpDesk/commit/95ea1bd">lost events</a> <a class="req" href="https://github.com/danielbartl/HelpDesk/commit/eb27e6f">drafts</a></p></li>
+    <li><h3>The Siva skin</h3><p>Shadwick took over the look of the original as one of its skins, so HelpDesk could drop its own styles.</p><p class="reqs"><a class="req" href="https://github.com/danielbartl/HelpDesk/commit/57d288d">the skin</a></p></li>
+  </ol>
+
+  <h2 id="limits">What is not perfect yet</h2>
+  <ul class="plain">
+    <li>In rare cases an email arrives twice. That is on purpose: it does less harm than one that never arrives.</li>
+    <li>When the numbers in a chart are small, its axis shows some of them twice. Shadwick has to fix that.</li>
+  </ul>
+
+  <h2 id="system">The system as it is</h2>
+  <p>The system document is written by the build, from the briefs, the requirements, the test results and a tour through the running application. Where it says “proved”, a test with that requirement’s number has passed.</p>
+  <ul class="parts">
+    <li><a href="system/index.html">Overview</a><p>The mission, the capabilities and the words the help desk uses.</p></li>
+    <li><a href="system/tickets.html">Tickets</a><p>60 requirements, from reporting a problem to closing it.</p></li>
+    <li><a href="system/residents.html">Residents</a><p>32 requirements about the people who live in the community.</p></li>
+    <li><a href="system/staff.html">Staff</a><p>31 requirements about the people who do the work.</p></li>
+    <li><a href="system/categories.html">Categories</a><p>19 requirements about the kinds of work.</p></li>
+    <li><a href="system/notifications.html">Notifications</a><p>17 requirements about who gets which email.</p></li>
+    <li><a href="system/analytics.html">Analytics</a><p>17 requirements about the figures.</p></li>
+    <li><a href="system/assistant.html">Assistant</a><p>20 requirements about answers and drafted tickets.</p></li>
+    <li><a href="system/architecture.html">Architecture</a><p>The components, the decisions and the rules the build checks.</p></li>
+    <li><a href="system/gaps.html">Gaps</a><p>What is planned, unproved or still open.</p></li>
+  </ul>
+</main>
+<footer>A fork of <a href="https://github.com/sivaprasadreddy/helpdesk">HelpDesk</a> by K. Siva Prasad Reddy. <a href="https://github.com/danielbartl/HelpDesk/tree/fullstack4j-helpdesk">Source code</a>, MIT License.</footer>
+</body>
+</html>
