@@ -5,29 +5,34 @@ Remove a step when it is done; the specs, the briefs and the git history record 
 
 ## Next steps
 
-1. **Spec for `users`.** It has no numbered requirements yet. Cover sign-in, refusing deactivated accounts, signing
-   them out at once (so far stated only in `residents` R5.2 and `staff` R4.5), and the permissions in `AccessPolicy`.
-   Each requirement gets a test.
-2. **Spec for `knowledgebase`**, in the same way.
-3. **Open issues in the [briefs](briefs).** Each needs a decision first, then the spec and a test:
-   - `categories`: deactivating or activating a category that does not exist, and repeating either one
-   - `staff`: deactivating or activating a staff member who does not exist
-   - `tickets`: a ticket submitted twice, for example by a double click
-   - system brief: why self-registration is out of scope
-4. **README screenshots.** Those in `docs/assets` are from 2026-12-04, before the pages moved to Wicket and Shadwick.
+1. **Spec for `knowledgebase`.** It has no numbered requirements yet. Each one gets a test.
+2. **Decided on 2027-01-01, still to be specified, tested and, where it says so, built.** The first four close the open
+   issues in the [briefs](briefs).
+   - `categories` and `staff`: deactivating or activating one that does not exist is reported as not found, as today
+   - `categories`: repeating either one changes nothing, as today
+   - `tickets`: a ticket submitted twice, for example by a double click, makes one ticket. To build: the save button
+     becomes Shadwick's submit button, from Shadwick 0.4.1 on.
+   - system brief: self-registration is out of scope because only the administrator knows who lives or works in the
+     community
+   - `notifications`: the log names the ticket and how many people get the email, not their addresses. To build.
+   - `tickets`: an event is deleted from the `event_publication` table once it was sent, because it holds private text
+     such as comments. To build.
+3. **README screenshots.** Those in `docs/assets` are from 2026-12-04, before the pages moved to Wicket and Shadwick.
    The [system document](development.md#generate-the-system-document) takes current ones.
-5. **Older tests in given/when/then**: `AccessPolicyTests`, `AuthorizationTests`, `KnowledgeBaseTests`,
-   `MarkdownSectionsTests` and `TimeZoneTests`. The first and the two knowledge base tests fit into steps 1 and 2.
+4. **Older tests in given/when/then**: `AuthorizationTests`, `KnowledgeBaseTests`, `MarkdownSectionsTests` and
+   `TimeZoneTests`. The two knowledge base tests fit into step 1.
 
 **Before a deployment:** drain the RabbitMQ notifications queue, or accept losing the emails still in it. The reason is
 in the [migration report](migration-report.md#helpdesk-temporary-state-to-clean-up).
 
 ## To decide
 
-- `TicketNotifications` logs the recipients' email addresses at INFO.
-- The `event_publication` table keeps completed events, including the text of comments. Spring Modulith can delete them
-  on completion.
-- Someone who is deactivated and activated again before their browser sends another request stays signed in.
+- An initial password over 72 bytes fails with a server error, because BCrypt takes no more. Should the form refuse it,
+  with a message?
+- Someone who is signed in while an administrator changes their name or email sees the old ones until they sign in
+  again.
+- `UserAccounts` trims the name when an account is changed, but not when it is created. The forms trim it, so nobody
+  has met this.
 
 ## Decisions that still apply
 

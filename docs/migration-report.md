@@ -428,8 +428,8 @@ setting authoritative.
 
 ## HelpDesk: temporary state to clean up
 
-- The tests outside the ported pages (`AccessPolicyTests`, `AuthorizationTests`, `KnowledgeBaseTests`,
-  `MarkdownSectionsTests`, `TimeZoneTests`) are still in their old style.
+- The tests outside the ported pages (`AuthorizationTests`, `KnowledgeBaseTests`, `MarkdownSectionsTests`,
+  `TimeZoneTests`) are still in their old style.
 - The analytics requirements cover `TicketStatistics`, which is in `tickets.control` because it reads the ticket
   repository; its tests live with the analytics component (`AnalyticsTests`).
 - RabbitMQ: the ticket events moved to `tickets.entity`, so their JSON type ids changed and the converter now
