@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Loads the community documents into the vector store and finds the sections that best match a question. Loading
- * needs the embedding model; when it is unreachable the application still starts, and the knowledge base stays
- * empty until the next start.
+ * needs the embedding model; when it is unreachable the application still starts, and the knowledge base keeps what was
+ * loaded until then until the next start.
  */
 @Component
 public class KnowledgeBase {
@@ -38,7 +38,7 @@ public class KnowledgeBase {
         this.properties = properties;
     }
 
-    /** Loads the documents when the configuration asks for it on startup; a failure leaves the knowledge base empty. */
+    /** Loads the documents when the configuration asks for it on startup; a failure leaves those loaded before it. */
     public void loadOnStartup() {
         if (!properties.loadOnStartup()) {
             LOG.info("Knowledge base loading on startup is disabled");
@@ -47,7 +47,7 @@ public class KnowledgeBase {
         try {
             load();
         } catch (RuntimeException e) {
-            LOG.error("Could not load the knowledge base; questions will not be answered from it", e);
+            LOG.error("Could not load the knowledge base; questions will not be answered from all of it", e);
         }
     }
 
@@ -70,7 +70,7 @@ public class KnowledgeBase {
         return documents.size();
     }
 
-    /** Whether any sections have been loaded. */
+    /** Whether the documents are loaded. */
     public boolean isReady() {
         return sectionCount.get() > 0;
     }
