@@ -75,6 +75,19 @@ class ScreenTourTests extends BaseIT {
                 .containsOnly("200");
     }
 
+    @Test
+    void givenTheSampleData_whenTheTicketsAreRead_thenNoneIsFromTheFuture() {
+        // given SampleData, placed when the application started
+
+        // when
+        var fromTheFuture = jdbc.sql("select count(*) from tickets where greatest(created_at, updated_at) > now()")
+                .query(Long.class)
+                .single();
+
+        // then
+        assertThat(fromTheFuture).isZero();
+    }
+
     private long firstTicketOf(String resident, String staffMember) {
         return jdbc.sql("select min(id) from tickets where created_by = ? and assigned_to = ?")
                 .params(idOf(resident), idOf(staffMember))

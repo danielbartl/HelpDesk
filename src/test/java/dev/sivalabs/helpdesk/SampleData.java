@@ -46,7 +46,7 @@ public class SampleData {
     static final String ADMIN = "admin@gmail.com";
     static final String PASSWORD = "sample-secret";
 
-    /** The time the sample tickets were reported and worked on: the last month, then the real time again. */
+    /** The time the sample tickets were reported and worked on: the last weeks, then the real time again. */
     @Bean
     @Primary
     SampleClock sampleClock() {
@@ -71,7 +71,7 @@ public class SampleData {
             Tickets tickets) {
         return args -> {
             var signedIn = new SignedInAs(users);
-            clock.startAt(clock.instant().minus(Duration.ofDays(30)));
+            clock.startAt(clock.instant().minus(Duration.ofDays(45)));
 
             // the people, as the administrator adds them
             var kinds = signedIn.call(ADMIN, categories::findAllCategories).stream()
