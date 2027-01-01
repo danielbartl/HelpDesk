@@ -17,9 +17,9 @@
         <java.version>25</java.version>
         <fullstack4j.version>0.8.0</fullstack4j.version>
         <spring-ai.version>2.1.0</spring-ai.version>
-        <tc-mailpit.version>1.4.0</tc-mailpit.version>
+        <tc-mailpit.version>1.4.1</tc-mailpit.version>
         <datasource-micrometer-spring-boot.version>2.3.1</datasource-micrometer-spring-boot.version>
-        <bootui.version>2.6.0</bootui.version>
+        <bootui.version>2.7.0</bootui.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <jacoco.minimum.coverage>75%</jacoco.minimum.coverage>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
