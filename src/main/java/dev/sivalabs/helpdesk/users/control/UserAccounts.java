@@ -77,10 +77,14 @@ public class UserAccounts {
         user.setEmail(normalised);
     }
 
-    /** Activates or deactivates an account; deactivated users cannot sign in. */
+    /** Activates or deactivates an account; deactivated users cannot sign in, and who is signed in is signed out. */
     public void setActive(Long id, boolean active) {
         load(id).setActive(active);
         userRepository.flush();
+    }
+
+    public boolean isDeactivated(Long id) {
+        return userRepository.existsByIdAndActiveFalse(id);
     }
 
     /** Names and email addresses by user id, of deactivated users too; ids that do not exist are left out. */

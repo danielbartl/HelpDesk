@@ -34,6 +34,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.test.context.TestSecurityContextHolder;
@@ -499,6 +500,22 @@ class StaffTests extends BaseIT {
         assertThat(signIn("ravi@example.com")).hasRedirectedUrl("/home");
     }
 
+    @Test
+    @DisplayName("R4.5 — signs out a staff member who is signed in when they are deactivated")
+    void givenAStaffMemberSignedInInTheirBrowser_whenDeactivatingThem_thenTheirNextRequestIsAVisitors() {
+        // given
+        var ravi = add(aValidStaffMember().with("email", "ravi@example.com"));
+        var ravisBrowser = theSessionOf("ravi@example.com");
+
+        // when
+        staff.setStaffActive(ravi.id(), false);
+
+        // then
+        TestSecurityContextHolder.clearContext();
+        assertThat(mvc.get().uri("/home").session(ravisBrowser)).hasRedirectedUrl("/login");
+        assertThat(ravisBrowser.isInvalid()).isTrue();
+    }
+
     // R5: Offer staff to other components
 
     @Test
@@ -732,6 +749,16 @@ class StaffTests extends BaseIT {
     /** Signs in with the email and the initial password, as the sign-in form does. */
     MockMvcTester.MockMvcRequestBuilder signIn(String email) {
         return mvc.post().uri("/login").with(csrf()).param("username", email).param("password", INITIAL_PASSWORD);
+    }
+
+    /** The session of a browser someone signed in with; whoever is signed in for the test stays so. */
+    MockHttpSession theSessionOf(String email) {
+        var signedIn = TestSecurityContextHolder.getContext();
+        TestSecurityContextHolder.clearContext();
+        var session = (MockHttpSession) signIn(email).exchange().getRequest().getSession();
+        assertThat(mvc.get().uri("/home").session(session)).hasStatusOk();
+        TestSecurityContextHolder.setContext(signedIn);
+        return session;
     }
 
     static void signInAsStaffMember() {

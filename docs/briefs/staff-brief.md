@@ -49,6 +49,7 @@
 - record: a staff member starts with no category; the administrator gives them categories by updating them _(rejected: choosing categories when adding)_
 - record: a new category must be active, a category deactivated since may be kept _(rejected: rejecting every inactive category; dropping inactive categories on save)_
 - record: deactivating a staff member hands over their open tickets _(rejected: leaving them assigned to someone who cannot sign in)_
+- record: a staff member who is signed in when they are deactivated is signed out at once (2027-01-01) _(rejected: refusing them only at their next sign-in)_
 
 ## Open issues
 - deactivating or activating a staff member who does not exist: the spec does not say (the code reports them as not found)

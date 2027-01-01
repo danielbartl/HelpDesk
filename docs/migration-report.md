@@ -169,6 +169,14 @@ to the components that use them, so pages need no `onDetach` (an `onDetach` touc
 `onInitialize` threw a `NullPointerException` after a 404). The convention is in HelpDesk's `AGENTS.md`.
 **Suggestion:** show this shape in the skill's page example (`layout.md`), so generated pages start readable.
 
+### F10 — `facadeMethodsHaveACaller` misses overrides of generic interfaces (bug)
+A boundary's `@Component` that implements `Customizer<HttpSecurity>` fails the rule (0.8.1): "`customize(HttpSecurity)`
+is a public method of the facade … that nothing calls". `Fullstack4jRules.overrides` looks the method up in the interface
+by its exact parameter types, but there the parameter is erased to `Object`. HelpDesk declares the customizer as a
+`@Bean` instead (`users/boundary/SignOutDeactivatedConfig`).
+**Suggestion:** also treat a method as an override when the class has a bridge method of the same name and number of
+parameters, which the compiler adds in exactly this case.
+
 ## Shadwick
 
 **Status (2026-12-15):** Shadwick 0.4.0 (released 2026-12-14, items B1–D3 of its roadmap) closes S1, S3, S5, S6,

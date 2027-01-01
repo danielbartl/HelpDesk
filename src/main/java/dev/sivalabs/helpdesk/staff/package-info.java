@@ -56,6 +56,8 @@
 ///   open tickets are handed over.
 /// - R4.3 — When an inactive staff member is deactivated again, the component shall publish nothing.
 /// - R4.4 — When an inactive staff member is activated, the component shall list them as active and let them sign in.
+/// - R4.5 — When a signed-in staff member is deactivated, the component shall sign them out: their next request is
+///   answered as a visitor's.
 ///
 /// ### R5: Offer staff to other components
 /// - R5.1 — The component shall offer the ids of the active staff members who handle a category, in ascending order.
@@ -71,7 +73,8 @@
 /// - listens to nothing
 ///
 /// ## Calls
-/// - `UserAccounts` from `users`: the accounts (R1, R2, R3, R4)
+/// - `UserAccounts` from `users`: the accounts (R1, R2, R3, R4); `users` signs a deactivated account
+///   out (R4.5)
 /// - `CategoryCatalog` (control) from `categories`: the category names and which are active (R1.2, R3.3)
 ///
 /// ## Entities
