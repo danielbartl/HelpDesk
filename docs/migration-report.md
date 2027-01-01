@@ -47,7 +47,8 @@ and the brief skills now come from the fullstack4j marketplace (`.claude/setting
 
 **Status (2027-01-01):** HelpDesk is on 0.8.1, without code changes. Its BOM no longer overrides the library versions of
 the application's Spring Boot release. That never showed here, because HelpDesk and 0.8.0 were both on Spring Boot 4.2.0. HelpDesk then moved to 4.2.1, and all
-of Spring's libraries followed.
+of Spring's libraries followed. `notifications` has its spec now, from its brief; `knowledgebase` and `users` still lack
+one.
 
 ### F1 — Starters can't be used with Shadwick or with JPA (improvement)
 `fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`
