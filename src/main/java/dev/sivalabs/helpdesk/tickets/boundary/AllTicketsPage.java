@@ -5,7 +5,6 @@ import dev.jbaby.shadwick.behaviors.ButtonBehavior;
 import dev.jbaby.shadwick.behaviors.SelectBehavior;
 import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.shadwick.components.TableQuery;
-import dev.jbaby.shadwick.components.form.BaseSwField;
 import dev.jbaby.shadwick.components.form.SwDropdownChoice;
 import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.categories.entity.Category;
@@ -175,9 +174,10 @@ public class AllTicketsPage extends HelpDeskPage {
                 "All assignees"));
     }
 
+    /** Its empty option ("All statuses") says what it filters, so its label is for screen readers only (styles.css). */
     private static <T> Component filterField(SwDropdownChoice<T> field) {
         field.getInput().setNullValid(true);
-        return field.setSize(SelectBehavior.Size.SMALL).setOrientation(BaseSwField.Orientation.HORIZONTAL);
+        return field.setSize(SelectBehavior.Size.SMALL);
     }
 
     private Component apply() {
