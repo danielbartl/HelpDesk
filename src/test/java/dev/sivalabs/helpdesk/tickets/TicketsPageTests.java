@@ -5,6 +5,7 @@ import static dev.jbaby.wicket.testkit.locator.Locator.locate;
 import static org.apache.wicket.feedback.FeedbackMessage.ERROR;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jbaby.shadwick.behaviors.IgnoreRepeatedClicksBehavior;
 import dev.jbaby.shadwick.components.SwEmptyState;
 import dev.jbaby.wicket.testkit.WicketTestkit;
 import dev.sivalabs.helpdesk.BaseIT;
@@ -26,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.apache.wicket.Component;
+import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.list.ListView;
@@ -33,6 +35,7 @@ import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.tester.WicketTester;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -163,7 +166,7 @@ class TicketsPageTests extends BaseIT {
                 .choose(byLabel("Category"), category("Plumbing"))
                 .choose(byLabel("Priority"), TicketPriority.HIGH)
                 .set(byLabel("Description"), "Water under the sink.")
-                .submit("save");
+                .ajax("save", "click");
 
         // then
         page.assertSuccess("Ticket #" + onlyTicketId() + " created successfully");
@@ -178,7 +181,7 @@ class TicketsPageTests extends BaseIT {
         tester.startPage(NewTicketPage.class);
 
         // when
-        page.form("form").submit("save");
+        page.form("form").ajax("save", "click");
 
         // then
         page.assertFeedbackOn(byLabel("Title"), ERROR, "Title is required");
@@ -200,11 +203,25 @@ class TicketsPageTests extends BaseIT {
                 .choose(byLabel("Category"), category("Plumbing"))
                 .set(byLabel("Description"), "Water under the sink.")
                 .attach(byLabel("Images"), notes, "image/png");
-        form.submit("save");
+        form.ajax("save", "click");
 
         // then
         page.assertFeedbackOn(byLabel("Images"), ERROR, "notes.png is not a PNG, JPEG, GIF or WebP image");
         assertThat(ticketCount()).isZero();
+    }
+
+    @Test
+    @DisplayName("R1.8 — a double click on Create Ticket makes one ticket")
+    void givenPriyaMayCreateTickets_whenSheOpensTheNewTicketForm_thenItsButtonIgnoresAClickWhileTheFirstIsRunning() {
+        // given
+        signInAs(PRIYA);
+
+        // when
+        tester.startPage(NewTicketPage.class);
+
+        // then
+        assertThat(page.one(locate(AjaxButton.class).withId("save")).getBehaviors(IgnoreRepeatedClicksBehavior.class))
+                .isNotEmpty();
     }
 
     @Test
