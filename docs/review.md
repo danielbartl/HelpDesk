@@ -32,6 +32,8 @@ The [notification brief](briefs/notifications-brief.md) excludes deactivated rec
 
 ### Concurrent draft confirmations can create duplicate tickets
 
+**Fixed after the review.** A request claims the draft before it creates the ticket, and the conversation mentions the ticket only after the commit. The claim is kept in the session's conversation, so it holds for one application instance. Tests cover simultaneous requests and a retry after a rollback (R3.6, R3.10).
+
 [HelpAssistant](../src/main/java/dev/sivalabs/helpdesk/assistant/control/HelpAssistant.java#L166) checks for an existing ticket, creates one and then records its ID. [Conversation](../src/main/java/dev/sivalabs/helpdesk/assistant/entity/Conversation.java#L74) synchronizes each access separately. In an isolated check, two concurrent confirmations of the same draft reached a stubbed ticket creator twice and retained only one ID. The [R3.6 test](../src/test/java/dev/sivalabs/helpdesk/assistant/AssistantTests.java#L389) covers sequential retries.
 
 Make the draft ID an idempotency key in the creation transaction. Test simultaneous confirmation and a retry after rollback. Only a committed ticket should appear in the conversation.
@@ -44,9 +46,9 @@ If delivery must survive an outage, preserve failed publications for retry and h
 
 ### Saving unchanged details publishes an update
 
-[TicketDesk.updateTicket](../src/main/java/dev/sivalabs/helpdesk/tickets/control/TicketDesk.java#L314) emits a `TicketUpdatedEvent` on every accepted save. An isolated check using the existing title, description, priority and category captured one update event. This can trigger unnecessary email. The [R10.3 test](../src/test/java/dev/sivalabs/helpdesk/tickets/TicketsTests.java#L1389) covers unchanged assignment.
-
 **Fixed after the review.** An update that differs only in surrounding whitespace or line endings changes and publishes nothing (R7.7).
+
+[TicketDesk.updateTicket](../src/main/java/dev/sivalabs/helpdesk/tickets/control/TicketDesk.java#L314) emits a `TicketUpdatedEvent` on every accepted save. An isolated check using the existing title, description, priority and category captured one update event. This can trigger unnecessary email. The [R10.3 test](../src/test/java/dev/sivalabs/helpdesk/tickets/TicketsTests.java#L1389) covers unchanged assignment.
 
 Compare the normalized values before publishing. Add a test for saving the same details, including a change consisting only of surrounding whitespace.
 

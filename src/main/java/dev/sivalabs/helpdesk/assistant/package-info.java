@@ -54,11 +54,13 @@
 /// - R3.5 — When the user creates a drafted ticket, the component shall create it as raised by them, as the New Ticket
 /// page
 ///   does, say so in the conversation with its number, and link the draft to the ticket.
-/// - R3.6 — The component shall create a draft's ticket once, however often the user asks.
+/// - R3.6 — The component shall create a draft's ticket once, however often the user asks, also at the same time.
 /// - R3.7 — If a draft is not one of the user's conversation, then the component shall refuse it as not found.
 /// - R3.8 — If a draft's category was deactivated after the draft was proposed, then the component shall not create the
 ///   ticket and say so in the conversation.
 /// - R3.9 — If anyone but an ADMIN or a USER creates a ticket from a draft, then the component shall refuse.
+/// - R3.10 — If a draft's ticket could not be stored, then the component shall not say that it was created, and let the
+///   user create it again.
 ///
 /// ## Events
 /// - publishes nothing

@@ -28,6 +28,8 @@ import org.springframework.core.task.TaskExecutor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.concurrent.DelegatingSecurityContextRunnable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 
 /**
@@ -154,7 +156,8 @@ public class HelpAssistant {
 
     /**
      * Creates the ticket of a draft proposed in the conversation, raised by the user and assigned as from the New
-     * Ticket page, and says so in the conversation; a draft's ticket is created once.
+     * Ticket page, and says so in the conversation once the caller's transaction commits; a draft's ticket is created
+     * once, also when two requests ask for it at the same time.
      *
      * @throws DraftNotFoundException when the draft is not one of the conversation
      */
@@ -163,7 +166,7 @@ public class HelpAssistant {
             throw new AccessDeniedException("You cannot create tickets");
         }
         var draft = conversation.findDraft(draftId).orElseThrow(() -> new DraftNotFoundException("Draft not found"));
-        if (conversation.createdTickets().containsKey(draftId)) {
+        if (!conversation.startCreating(draftId)) {
             return;
         }
         var userId = ((SecurityUser) principal).getId();
@@ -171,13 +174,24 @@ public class HelpAssistant {
             var id = ticketDesk.createTicket(
                     draft.title(), draft.description(), draft.priority(), draft.categoryId(), userId);
             LOG.info("Ticket #{} created from an assistant draft by user {}", id, userId);
-            conversation.markCreated(draftId, id);
-            conversation.add(ChatTurn.info("Ticket #" + id + " \"" + draft.title()
-                    + "\" has been created. Open it from the draft above to follow its progress."));
+            // The claim lasts until the ticket is stored or rolled back: only then is it known whether there is one.
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status == STATUS_COMMITTED) {
+                        conversation.created(draft, id);
+                    }
+                    conversation.stopCreating(draftId);
+                }
+            });
         } catch (InactiveCategoryException e) {
+            conversation.stopCreating(draftId);
             LOG.warn("Ticket from an assistant draft not created: {}", e.getMessage());
             conversation.add(ChatTurn.failure("The ticket was not created: its category is no longer active."
                     + " Describe the problem again and I will prepare a new draft."));
+        } catch (RuntimeException e) {
+            conversation.stopCreating(draftId);
+            throw e;
         }
     }
 

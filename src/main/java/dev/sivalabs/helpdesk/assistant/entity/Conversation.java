@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,9 @@ public final class Conversation implements Serializable {
 
     // The background work answering these questions doesn't survive the session being stored, so they don't either.
     private transient @Nullable LinkedHashMap<String, PendingReply> pending;
+
+    // The drafts whose ticket a request is creating right now; such a request doesn't survive either.
+    private transient @Nullable HashSet<String> creating;
 
     public static Conversation of(HttpSession session) {
         if (session.getAttribute(ATTRIBUTE) instanceof Conversation conversation) {
@@ -76,8 +80,30 @@ public final class Conversation implements Serializable {
         return Map.copyOf(createdTickets);
     }
 
-    public synchronized void markCreated(String draftId, Long ticketId) {
-        createdTickets.put(draftId, ticketId);
+    /**
+     * Claims a draft for the request that creates its ticket, until {@link #stopCreating}.
+     *
+     * @return false when its ticket exists already or another request is creating it
+     */
+    public synchronized boolean startCreating(String draftId) {
+        if (creating == null) {
+            creating = new HashSet<>();
+        }
+        return !createdTickets.containsKey(draftId) && creating.add(draftId);
+    }
+
+    /** Gives a claimed draft up: whether its ticket was created is settled. */
+    public synchronized void stopCreating(String draftId) {
+        if (creating != null) {
+            creating.remove(draftId);
+        }
+    }
+
+    /** Links a draft to the ticket created from it and says so. */
+    public synchronized void created(TicketDraft draft, Long ticketId) {
+        createdTickets.put(draft.id(), ticketId);
+        add(ChatTurn.info("Ticket #" + ticketId + " \"" + draft.title()
+                + "\" has been created. Open it from the draft above to follow its progress."));
     }
 
     public synchronized void add(ChatTurn turn) {

@@ -17,6 +17,8 @@ import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -400,6 +402,32 @@ class AssistantTests extends BaseIT {
     }
 
     @Test
+    @DisplayName("R3.6 — creates a draft's ticket once when two requests ask for it at the same time")
+    void givenADraftForTheLeak_whenPriyaCreatesItTwiceAtTheSameTime_thenThereIsOneTicket() throws Exception {
+        // given
+        var draft = draftedLeak();
+
+        // when
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            Runnable create = () -> assistant.createTicket(conversation, draft.id(), PRIYA);
+            // a creation reads the categories: locking them holds both requests up until both are under way
+            var requests = tx.execute(s -> {
+                jdbcTemplate.execute("lock table categories in access exclusive mode");
+                var sent = List.<Future<?>>of(executor.submit(create), executor.submit(create));
+                await().until(() -> sent.stream().filter(Future::isDone).count() + waitingForTheCategories() == 2);
+                return sent;
+            });
+            for (var request : requests) {
+                request.get();
+            }
+        }
+
+        // then
+        assertThat(ticketCount()).isOne();
+        assertThat(conversation.createdTickets()).containsOnlyKeys(draft.id());
+    }
+
+    @Test
     @DisplayName("R3.7 — refuses a draft that is not one of the conversation")
     void givenADraftOfAnotherConversation_whenPriyaCreatesIt_thenItIsNotFound() {
         // given
@@ -436,6 +464,27 @@ class AssistantTests extends BaseIT {
         // when / then
         assertThatThrownBy(() -> createTicket(RAVI, draft.id())).isInstanceOf(AccessDeniedException.class);
         assertThat(ticketCount()).isZero();
+    }
+
+    @Test
+    @DisplayName("R3.10 — says nothing of a ticket that was not stored, and creates it when asked again")
+    void givenCreatingTheDraftsTicketWasRolledBack_whenPriyaCreatesItAgain_thenTheTicketIsCreated() {
+        // given
+        var draft = draftedLeak();
+        var turnsBefore = conversation.turns();
+        tx.executeWithoutResult(transaction -> {
+            createTicket(PRIYA, draft.id());
+            transaction.setRollbackOnly();
+        });
+        assertThat(conversation.createdTickets()).isEmpty();
+        assertThat(conversation.turns()).isEqualTo(turnsBefore);
+
+        // when
+        createTicket(PRIYA, draft.id());
+
+        // then
+        assertThat(ticketCount()).isOne();
+        assertThat(conversation.createdTickets()).containsOnlyKeys(draft.id());
     }
 
     /** Asks as the user, signed in, and waits for the answer, which is the conversation's last turn then. */
@@ -501,6 +550,12 @@ class AssistantTests extends BaseIT {
     void deactivate(long categoryId) {
         tx.executeWithoutResult(
                 s -> jdbcTemplate.update("update categories set active = false where id = ?", categoryId));
+    }
+
+    /** How many transactions wait for the locked categories. */
+    long waitingForTheCategories() {
+        return jdbcTemplate.queryForObject(
+                "select count(*) from pg_locks where relation = 'categories'::regclass and not granted", Long.class);
     }
 
     long ticketCount() {
