@@ -15,9 +15,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <java.version>25</java.version>
-        <fullstack4j.version>0.8.1</fullstack4j.version>
-        <!-- Ahead of the 0.4.0 that fullstack4j 0.8.1 pins -->
-        <shadwick.version>0.4.1</shadwick.version>
+        <fullstack4j.version>0.8.2</fullstack4j.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <tc-mailpit.version>1.4.1</tc-mailpit.version>
         <datasource-micrometer-spring-boot.version>2.3.1</datasource-micrometer-spring-boot.version>
@@ -37,11 +35,6 @@
                 <version>${spring-ai.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>dev.jbaby</groupId>
-                <artifactId>shadwick</artifactId>
-                <version>${shadwick.version}</version>
             </dependency>
             <!-- Pins the fullstack4j starters, Spring Modulith, Wicket, Shadwick and the testkit -->
             <dependency>

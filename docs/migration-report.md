@@ -7,9 +7,9 @@ says what happened in HelpDesk and what would fix it. Kept up to date slice by s
 `assistant`, and `home` and `shell` (landing, home, sign-in and error pages). Shadleaf, htmx and the Thymeleaf
 layouts are gone; Thymeleaf renders only the emails.
 
-Versions in use: Spring Boot 4.2.1, Spring Modulith 2.2.0, Wicket 11.1.0 (was 11.0.0), Shadwick 0.4.0 (was 0.3.0), the
+Versions in use: Spring Boot 4.2.1, Spring Modulith 2.2.0, Wicket 11.1.0 (was 11.0.0), Shadwick 0.4.1 (was 0.3.0), the
 Wicket Spring Boot starter 0.4.0 (was wired by hand), wicket-testkit 0.5.0 (was 0.4.0), the fullstack4j
-starters 0.8.1 (0.7.0 couldn't be used, see F1) and the fullstack4j skill, JDK 25.
+starters 0.8.2 (0.7.0 couldn't be used, see F1) and the fullstack4j skill, JDK 25.
 
 ## fullstack4j
 
@@ -48,6 +48,9 @@ and the brief skills now come from the fullstack4j marketplace (`.claude/setting
 **Status (2027-01-01):** HelpDesk is on 0.8.1, without code changes. Its BOM no longer overrides the library versions of
 the application's Spring Boot release. That never showed here, because HelpDesk and 0.8.0 were both on Spring Boot 4.2.0. HelpDesk then moved to 4.2.1, and all
 of Spring's libraries followed. `notifications` has its spec now, from its brief, and `users` and `knowledgebase` have theirs, from the code.
+
+**Status (2027-01-01, later):** HelpDesk is on 0.8.2, without code changes. 0.8.2 pins Shadwick 0.4.1, so HelpDesk no longer
+names a version of its own. The system document now draws who does what, and what each component keeps.
 
 ### F1 — Starters can't be used with Shadwick or with JPA (improvement)
 `fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`
@@ -178,7 +181,7 @@ parameters, which the compiler adds in exactly this case.
 
 ## Shadwick
 
-**Status (2027-01-01):** HelpDesk is on Shadwick 0.4.1, ahead of the 0.4.0 that fullstack4j 0.8.1 pins. Its look is now
+**Status (2027-01-01):** HelpDesk is on Shadwick 0.4.1, at first ahead of the 0.4.0 that fullstack4j 0.8.1 pinned. Its look is now
 Shadwick's `siva` skin, so the `siva` theme keeps only the rule for HelpDesk's own logo, and the pages load nothing from
 Google Fonts. The New Ticket page saves with `SwSubmitButton`, which ignores a second click.
 
