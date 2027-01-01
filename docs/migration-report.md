@@ -7,7 +7,7 @@ says what happened in HelpDesk and what would fix it. Kept up to date slice by s
 `assistant`, and `home` and `shell` (landing, home, sign-in and error pages). Shadleaf, htmx and the Thymeleaf
 layouts are gone; Thymeleaf renders only the emails.
 
-Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.1.0 (was 11.0.0), Shadwick 0.4.0 (was 0.3.0), the
+Versions in use: Spring Boot 4.2.1, Spring Modulith 2.2.0, Wicket 11.1.0 (was 11.0.0), Shadwick 0.4.0 (was 0.3.0), the
 Wicket Spring Boot starter 0.4.0 (was wired by hand), wicket-testkit 0.5.0 (was 0.4.0), the fullstack4j
 starters 0.8.1 (0.7.0 couldn't be used, see F1) and the fullstack4j skill, JDK 25.
 
@@ -46,7 +46,8 @@ and the brief skills now come from the fullstack4j marketplace (`.claude/setting
 `users`.
 
 **Status (2027-01-01):** HelpDesk is on 0.8.1, without code changes. Its BOM no longer overrides the library versions of
-the application's Spring Boot release. That never showed here, because HelpDesk and 0.8.0 were both on Spring Boot 4.2.0.
+the application's Spring Boot release. That never showed here, because HelpDesk and 0.8.0 were both on Spring Boot 4.2.0. HelpDesk then moved to 4.2.1, and all
+of Spring's libraries followed.
 
 ### F1 — Starters can't be used with Shadwick or with JPA (improvement)
 `fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`
