@@ -84,7 +84,7 @@ HelpDesk runs as one Spring Boot application. Spring Modulith checks the depende
 | `app.theme`, `APP_SKIN` | [Theme stylesheet](../src/main/resources/static/css/themes) and Shadwick component shapes. Defaults are `siva` and `vega`. |
 | `TELEMETRY_ENABLED`, `TRACING_ENABLED` | OpenTelemetry and tracing switches. The JVM defaults are off. The container stack enables both. |
 
-The default JDBC query logger includes bound values such as account data and ticket text. Disable it with `jdbc.datasource-proxy.query.enable-logging=false` before using real data. Treat existing application logs and test reports as sensitive.
+The log shows SQL statements without their values. To see the bound values too, set `jdbc.datasource-proxy.query.enable-logging=true`, but only on a database with sample data, because they include email addresses and password hashes. Revisions before this default changed logged them, so treat older application logs and test reports as sensitive.
 
 ## Trace a notification
 

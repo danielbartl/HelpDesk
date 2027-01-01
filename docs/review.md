@@ -14,6 +14,8 @@ Let migration errors stop startup and keep any reset operation explicit. Test wi
 
 ### SQL logging records private values
 
+**Fixed after the review.** The query logger is off by default. [SqlLoggingTests](../src/test/java/dev/sivalabs/helpdesk/SqlLoggingTests.java) creates an account and checks the log for its email address and password hash.
+
 [application.properties](../src/main/resources/application.properties#L21) enables parameter logging at DEBUG by default. During verification the query logger printed sample email addresses and BCrypt password hashes from user inserts. The same configuration applies outside the test profile.
 
 Disable query parameter logging by default. If developers need it, enable it only for disposable fixtures. Check captured logs during account creation for the absence of the email and encoded password.
