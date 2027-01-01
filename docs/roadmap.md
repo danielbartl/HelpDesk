@@ -1,6 +1,6 @@
 # Roadmap
 
-What is left to do on HelpDesk, in order, as of 2027-01-01. The work happens on the branch `feat/fullstack4j-0.8`.
+What is left to do on HelpDesk, in order, as of 2027-01-01. The work happens on the branch `fullstack4j-helpdesk`.
 Remove a step when it is done; the specs, the briefs and the git history record the rest.
 
 ## Next steps

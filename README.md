@@ -1,9 +1,26 @@
-# HelpDesk
+# HelpDesk on Fullstack4j
+
+[HelpDesk](https://github.com/sivaprasadreddy/helpdesk) by Siva Prasad Reddy K., moved from Thymeleaf and htmx to
+[Fullstack4j](https://fullstack4j.dev): pages in Java with [Apache Wicket](https://wicket.apache.org) and
+[Shadwick](https://shadwick.dev), business components with
+[Spring Modulith](https://spring.io/projects/spring-modulith). Shadwick's Siva skin comes from this application.
+
+| Before: Thymeleaf and htmx | Now: Wicket and Shadwick |
+|---|---|
+| ![All tickets in the original HelpDesk](https://raw.githubusercontent.com/danielbartl/HelpDesk/0d6a44b0a10f178f47e85726a7122e2b8cfb18b8/docs/assets/tickets.png) | ![All tickets in this version](docs/assets/tickets.png) |
+
+The [migration report](docs/migration-report.md) says what the move brought to light, and what the libraries learned
+from it.
+
+| Branch | What it holds |
+|---|---|
+| `fullstack4j-helpdesk` | this version |
+| `main` | the original, as in the repository it was forked from |
+
+## What it does
 HelpDesk is a web application for raising, tracking and resolving maintenance and service requests in a gated community.
 Residents report issues (a leaking pipe, a power outage, a broken lift) as tickets, which are assigned to staff members who work on them until they are resolved.
 Administrators oversee the whole process and use analytics to monitor support performance.
-
-[![Build](https://github.com/sivaprasadreddy/HelpDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/sivaprasadreddy/HelpDesk/actions/workflows/ci.yml)
 
 ![HelpDesk: track tickets, manage customers, monitor performance and provide great support](docs/assets/helpdesk-banner.png)
 

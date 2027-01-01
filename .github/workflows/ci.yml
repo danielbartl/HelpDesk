@@ -6,7 +6,7 @@ env:
 
 on:
   push:
-    branches: [ "main", "dev", "release", "fix/*", "feat/*" ]
+    branches: [ "main", "fullstack4j-helpdesk", "dev", "release", "fix/*", "feat/*" ]
     paths-ignore:
       - "*.md"
       - "docs/**"
