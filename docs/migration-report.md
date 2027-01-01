@@ -9,7 +9,7 @@ layouts are gone; Thymeleaf renders only the emails.
 
 Versions in use: Spring Boot 4.2.0, Spring Modulith 2.2.0, Wicket 11.1.0 (was 11.0.0), Shadwick 0.4.0 (was 0.3.0), the
 Wicket Spring Boot starter 0.4.0 (was wired by hand), wicket-testkit 0.5.0 (was 0.4.0), the fullstack4j
-starters 0.8.0 (0.7.0 couldn't be used, see F1) and the fullstack4j skill, JDK 25.
+starters 0.8.1 (0.7.0 couldn't be used, see F1) and the fullstack4j skill, JDK 25.
 
 ## fullstack4j
 
@@ -44,6 +44,9 @@ requirements.
 and the brief skills now come from the fullstack4j marketplace (`.claude/settings.json`) instead of copies in
 `.claude/skills`. The system document lists three components without a spec: `notifications`, `knowledgebase` and
 `users`.
+
+**Status (2027-01-01):** HelpDesk is on 0.8.1, without code changes. Its BOM no longer overrides the library versions of
+the application's Spring Boot release. That never showed here, because HelpDesk and 0.8.0 were both on Spring Boot 4.2.0.
 
 ### F1 — Starters can't be used with Shadwick or with JPA (improvement)
 `fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`
