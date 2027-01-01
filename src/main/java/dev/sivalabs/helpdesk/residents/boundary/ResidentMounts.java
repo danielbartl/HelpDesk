@@ -12,5 +12,6 @@ class ResidentMounts implements WicketMounts {
     public void mount(WebApplication application) {
         application.mountPage("/admin/residents", ResidentsPage.class);
         application.mountPage("/admin/residents/new", AddResidentPage.class);
+        application.mountPage("/admin/residents/${id}/edit", EditResidentPage.class);
     }
 }

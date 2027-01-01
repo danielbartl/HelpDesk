@@ -11,11 +11,19 @@ import dev.sivalabs.helpdesk.users.entity.UserAccount;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** The residents and their profiles, without transactions or authorization, which the caller's boundary brings. */
+/**
+ * The residents and their profiles, without transactions or authorization, which the caller's boundary brings. An
+ * email in use is rejected with {@link dev.sivalabs.helpdesk.users.control.EmailAlreadyExistsException}, an unknown
+ * resident with {@link ResidentNotFoundException}.
+ */
 @Component
 public class ResidentDirectory {
+    private static final Logger LOG = LoggerFactory.getLogger(ResidentDirectory.class);
+
     private final UserAccounts userAccounts;
     private final ResidentProfileRepository residentProfileRepository;
 
@@ -41,6 +49,41 @@ public class ResidentDirectory {
                 ProfileFields.clean(cmd.flatNumber()),
                 ProfileFields.clean(cmd.mobile()),
                 ProfileFields.clean(cmd.permanentAddress())));
+    }
+
+    public Resident getResident(Long id) {
+        return toResident(
+                loadResident(id), residentProfileRepository.findById(id).orElse(null));
+    }
+
+    /** Changes every detail but the password; an inactive resident stays inactive. */
+    public void updateResident(UpdateResidentCmd cmd) {
+        loadResident(cmd.id());
+        userAccounts.updateNameAndEmail(cmd.id(), cmd.name(), cmd.email());
+        var flatNumber = ProfileFields.clean(cmd.flatNumber());
+        var mobile = ProfileFields.clean(cmd.mobile());
+        var address = ProfileFields.clean(cmd.permanentAddress());
+        residentProfileRepository
+                .findById(cmd.id())
+                .ifPresentOrElse(
+                        profile -> profile.change(flatNumber, mobile, address),
+                        () -> residentProfileRepository.save(
+                                new ResidentProfileEntity(cmd.id(), flatNumber, mobile, address)));
+        LOG.info("Resident {} updated", cmd.id());
+    }
+
+    /** Lets a resident sign in, or stops them; repeating it changes nothing. */
+    public void setResidentActive(Long id, boolean active) {
+        loadResident(id);
+        userAccounts.setActive(id, active);
+        LOG.info("Resident {} {}", id, active ? "activated" : "deactivated");
+    }
+
+    private UserAccount loadResident(Long id) {
+        return userAccounts
+                .findById(id)
+                .filter(user -> user.role() == Role.ROLE_USER)
+                .orElseThrow(() -> new ResidentNotFoundException("Resident " + id + " not found"));
     }
 
     private static Resident toResident(UserAccount user, ResidentProfileEntity profile) {

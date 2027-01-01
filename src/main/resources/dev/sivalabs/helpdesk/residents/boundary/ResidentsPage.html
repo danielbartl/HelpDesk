@@ -13,6 +13,7 @@
                 <th scope="col">Mobile</th>
                 <th scope="col">Status</th>
                 <th scope="col">Created</th>
+                <th scope="col" data-align="end">Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -23,6 +24,14 @@
                 <td wicket:id="mobile">9876543210</td>
                 <td><span wicket:id="status"></span></td>
                 <td wicket:id="createdAt">01 Jan 2026</td>
+                <td data-align="end">
+                    <div class="row-actions">
+                        <a wicket:id="edit">Edit</a>
+                        <form wicket:id="toggle">
+                            <button wicket:id="toggleButton" type="submit"><span wicket:id="toggleLabel"></span></button>
+                        </form>
+                    </div>
+                </td>
             </tr>
             </tbody>
         </table>

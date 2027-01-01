@@ -41,6 +41,7 @@ class ScreenTourTests extends BaseIT {
         // given the residents, staff members and tickets of SampleData, and the ticket both personas work on
         var ticket = "/tickets/" + firstTicketOf("Resident", "Staff member");
         var staffMember = "/admin/staff/" + idOf("Staff member") + "/edit";
+        var resident = "/admin/residents/" + idOf("Resident") + "/edit";
         var category = "/admin/categories/"
                 + jdbc.sql("select min(id) from categories").query(Long.class).single() + "/edit";
 
@@ -52,6 +53,7 @@ class ScreenTourTests extends BaseIT {
                 .stop("Administrator", ticket, "A ticket, as the administrator")
                 .stop("Administrator", ticket + "/edit", "A ticket's details")
                 .stop("Administrator", staffMember, "A staff member")
+                .stop("Administrator", resident, "A resident")
                 .stop("Administrator", category, "A category")
                 .stop(
                         "Resident",

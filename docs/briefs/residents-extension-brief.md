@@ -40,7 +40,7 @@ As an administrator, I want to correct a resident's details, deactivate a reside
 ### A resident is deactivated
 - Given an active resident
 - When the administrator deactivates them
-- Then the system lists them as inactive and refuses them sign-in, also through the assistant and through an AI client; their tickets stay as they are and are still worked on
+- Then the system lists them as inactive and refuses them sign-in, signs them out at once if they are signed in, and refuses them through the assistant and through an AI client too; their tickets stay as they are and are still worked on
 
 ### A resident is deactivated again
 - Given a deactivated resident
@@ -68,6 +68,4 @@ As an administrator, I want to correct a resident's details, deactivate a reside
 - record: an administrator corrects every detail but the password _(rejected: also setting a new password)_
 - record: a deactivated resident cannot sign in, but their tickets stay as they are and are still worked on _(rejected: closing their open tickets; letting them sign in to follow their tickets)_
 - record: deactivating and activating behave as they do for staff: a repeat changes nothing, and an inactive resident can still be edited _(rejected: rejecting a repeat; editing only active residents)_
-
-## Open issues
-- a resident who is signed in when they are deactivated: are they signed out at once, or refused only at their next sign-in? (`staff` leaves the same question open)
+- record: a resident who is signed in when they are deactivated is signed out at once; the same holds for staff (2027-01-01) _(rejected: refusing them only at their next sign-in)_

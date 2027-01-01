@@ -36,6 +36,12 @@ public class ResidentProfileEntity {
         this.permanentAddress = permanentAddress;
     }
 
+    public void change(String flatNumber, String mobile, String permanentAddress) {
+        this.flatNumber = flatNumber;
+        this.mobile = mobile;
+        this.permanentAddress = permanentAddress;
+    }
+
     public Long getUserId() {
         return userId;
     }

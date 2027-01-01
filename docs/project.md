@@ -24,7 +24,7 @@ Open a ticket by its number at `/tickets/{id}`. A ticket or image outside your r
 
 1. **Check categories** at `/admin/categories`. The initial seven include Plumbing and Electrical. Add or edit a category here. Deactivating one keeps it on existing tickets and removes it from new requests.
 2. **Add staff** at `/admin/staff/new`. Return to **Staff**, edit the new member and select the categories they handle. **New staff start with no categories**, so they receive no automatic assignments until this step.
-3. **Add residents** at `/admin/residents/new`. Include the flat number. The residents page currently supports listing and adding residents. There is no self-registration.
+3. **Add residents** at `/admin/residents/new`. Include the flat number. Return to **Residents** to edit their details, deactivate someone who moved out or activate them again. A deactivated resident or staff member is signed out at once and cannot sign in; a resident's tickets stay as they are. There is no self-registration.
 4. **Check unassigned tickets** after adding staff. Assign existing requests from the ticket page. Adding coverage for a category affects automatic assignment on subsequent requests.
 
 Both account forms require a name, a unique email address across all roles, an initial password of at least eight characters and a mobile number of 10–15 digits with an optional leading `+`. The permanent address is optional.

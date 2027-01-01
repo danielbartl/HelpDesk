@@ -4,6 +4,9 @@
 /// ## Operations
 /// - `list-residents`: list every resident with their profile (`Residents.findResidents`)
 /// - `add-resident`: give a new resident an account and a profile (`Residents.createResident`)
+/// - `update-resident`: change a resident's details, all but the password (`Residents.updateResident`)
+/// - `deactivate-resident`: stop a resident from signing in (`Residents.setResidentActive`)
+/// - `activate-resident`: let a deactivated resident sign in again (`Residents.setResidentActive`)
 ///
 /// ## Requirements
 /// ### R1: List residents
@@ -32,6 +35,33 @@
 /// ### R3: Only an admin manages residents
 /// - R3.1 — If anyone but an ADMIN lists or adds residents, then the component shall refuse.
 /// - R3.2 — If anyone but an ADMIN opens the resident pages, then the component shall refuse access.
+/// - R3.3 — If anyone but an ADMIN updates, deactivates or activates a resident, then the component shall refuse.
+///
+/// ### R4: Update a resident
+/// - R4.1 — When a resident is updated, the component shall list them with the new name, email in lower case, flat
+///   number, mobile and permanent address.
+/// - R4.2 — When a resident is updated, the component shall store their flat number, mobile and permanent address
+///   trimmed.
+/// - R4.3 — When a resident is updated with a blank permanent address, the component shall store them without one.
+/// - R4.4 — When a resident is updated, the component shall keep their password.
+/// - R4.5 — When a resident is updated with their own email in another case, the component shall accept the update.
+/// - R4.6 — When an inactive resident is updated, the component shall store the new details and keep them inactive.
+/// - R4.7 — If the name, email, flat number, mobile or permanent address breaks a rule of R2.5, R2.6, R2.8 or R2.9,
+///   then the component shall reject the update.
+/// - R4.8 — If another user already has the email, ignoring case, then the component shall reject the update.
+/// - R4.9 — If the id is not a resident's, then the component shall report that the resident was not found and change
+///   nothing.
+///
+/// ### R5: Deactivate and activate a resident
+/// - R5.1 — When a resident is deactivated, the component shall list them as inactive and refuse them sign-in.
+/// - R5.2 — When a signed-in resident is deactivated, the component shall sign them out: their next request is
+///   answered as a visitor's. _(why: someone who moved out shouldn't keep access for as long as a session lasts)_
+/// - R5.3 — When a resident is deactivated, the component shall refuse them through an AI client too.
+/// - R5.4 — When an inactive resident is deactivated again, the component shall change nothing.
+/// - R5.5 — When an inactive resident is activated, the component shall list them as active and let them sign in with
+///   their email and password.
+/// - R5.6 — If the id is not a resident's, then the component shall report that the resident was not found and change
+///   nothing.
 ///
 /// ## Events
 /// - publishes nothing
@@ -40,14 +70,17 @@
 /// ## Calls
 /// - `UserAccounts.findUsersByRole` from `users` (R1)
 /// - `UserAccounts.createUser` from `users` (R2)
+/// - `UserAccounts.findById`, `updateNameAndEmail` and `setActive` from `users` (R4, R5); `users` signs a deactivated
+///   account out (R5.2)
 ///
 /// ## Entities
 /// - `ResidentProfileEntity`: a resident's flat number, mobile and permanent address, keyed by their user
 ///
 /// ## Out of scope
-/// - editing or deactivating a resident
+/// - changing or resetting a resident's password
 /// - signing in and the account itself (`users`)
-/// - a resident's tickets (`tickets`)
+/// - a resident's tickets (`tickets`): a deactivated resident's stay as they are and are still worked on
+/// - whether a deactivated resident gets emails (`notifications`)
 @ApplicationModule(displayName = "Residents")
 package dev.sivalabs.helpdesk.residents;
 
