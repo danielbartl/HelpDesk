@@ -16,6 +16,7 @@ Administrators oversee the whole process and use analytics to monitor support pe
 - [Application guide](docs/project.md) covers the three roles, assignment, ticket workflow and analytics.
 - [Developer guide](docs/development.md) covers local setup, architecture, email delivery, AI configuration and MCP tools.
 - [Generate the illustrated system document](docs/development.md#generate-the-system-document) with `./mvnw clean verify -Dfullstack4j.docs` and open `target/fullstack4j-docs/index.html`.
+- [Roadmap](docs/roadmap.md) lists what is left to do, in order.
 - [Original requirements checklist](docs/requirements.md) records the initial implementation plan. Current component specifications live in [the Java packages](src/main/java/dev/sivalabs/helpdesk).
 - [Code review of revision `aa70f32`](docs/review.md) includes findings, evidence and suggested regression tests.
 

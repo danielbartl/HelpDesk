@@ -9,6 +9,21 @@ This file provides guidance to AI Agents when working with code in this reposito
 - **Code formatting**: `./mvnw spotless:apply`
 - **Docker image build**: `./mvnw clean compile spring-boot:build-image -DskipTests`
 
+Use JDK 25 for every Maven call (`./mvnw -v` shows which one runs) and start Docker: the tests run PostgreSQL and
+RabbitMQ in Testcontainers.
+
+## Working Rules
+
+- **What to do next** is in `docs/roadmap.md`; remove a step there when it is done.
+- **Commit and push only when asked.** Never open a pull request upstream without asking.
+- **Specs state what the code does.** A difference found on the way is a question for the user, not a silent change of
+  the spec or the code. Requirement ids are never renumbered or reused.
+- **Write the test first** and see it fail for the right reason.
+- **Tests read as given/when/then**: named `givenX_whenY_thenZ`, with `// given`, `// when` and `// then` blocks, one
+  action in the `when`, and assertions only on observable outcomes. A requirement's test has a `@DisplayName` that
+  starts with its id.
+- **Findings about the libraries** (Shadwick, fullstack4j, wicket-testkit, Wicket) go into `docs/migration-report.md`.
+
 ## Commit Message Guidelines
 
 - **Format**: `type(scope): description`
