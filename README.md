@@ -10,11 +10,14 @@ Administrators oversee the whole process and use analytics to monitor support pe
 ## Prerequisites
 * JDK 25
 * Docker and Docker Compose
-* Ollama with `qwen3:8b` and `qwen3-embedding:0.6b` models
+* For live assistant responses, configure chat and embedding models. The default JVM configuration uses Ollama with `qwen3:8b` and `qwen3-embedding:0.6b`. Tests and documentation generation use in-process models.
 
 ## Docs
-- [Project Overview](docs/project.md)
-- [Requirements](docs/requirements.md)
+- [Application guide](docs/project.md) covers the three roles, assignment, ticket workflow and analytics.
+- [Developer guide](docs/development.md) covers local setup, architecture, email delivery, AI configuration and MCP tools.
+- [Generate the illustrated system document](docs/development.md#generate-the-system-document) with `./mvnw clean verify -Dfullstack4j.docs` and open `target/fullstack4j-docs/index.html`.
+- [Original requirements checklist](docs/requirements.md) records the initial implementation plan. Current component specifications live in [the Java packages](src/main/java/dev/sivalabs/helpdesk).
+- [Code review of revision `aa70f32`](docs/review.md) includes findings, evidence and suggested regression tests.
 
 ## Tech Stack
 | Area             | Technologies                                    |
@@ -44,6 +47,16 @@ Administrators oversee the whole process and use analytics to monitor support pe
 ![Analytics dashboard](docs/assets/analytics.png)
 
 ## Local Development
+For a disposable demo with sample tickets, start Docker and run the Maven wrapper with JDK 25.
+
+```shell
+./mvnw spring-boot:test-run
+```
+
+Open [HelpDesk](http://localhost:8080) and use the sketch toolbar to switch between administrator, resident and staff views. The demo uses Testcontainers and leaves the Compose database alone.
+
+**Keep the `local` profile away from data you need.** On migration failure, [FlywayConfig](src/main/java/dev/sivalabs/helpdesk/FlywayConfig.java) cleans the configured schema and retries.
+
 This project uses [mise](https://mise.jdx.dev/) to install the required SDKs and run common tasks defined in `mise.toml`.
 
 Install mise by following the [installation guide](https://mise.jdx.dev/getting-started.html) (ex: `brew install mise`).
@@ -75,7 +88,9 @@ $ mise run restart
 ```
 
 ## Using the Application
-Start the application and its supporting services (PostgreSQL, Mailpit, RabbitMQ, Grafana LGTM, Ollama) with `mise run start`.
+Start the application, PostgreSQL, Mailpit, RabbitMQ and Grafana LGTM with `mise run start`. The [Docker stack](docker/compose.yml) leaves Ollama disabled. See the [configuration notes](docs/development.md#configure-the-assistant) before using the assistant.
+
+These are the fixed ports for the Compose stack. Testcontainers assigns its own ports to supporting services.
 
 | Service         | URL                      | Credentials       |
 |-----------------|--------------------------|-------------------|
@@ -91,12 +106,12 @@ Start the application and its supporting services (PostgreSQL, Mailpit, RabbitMQ
 | Staff    | `ravi.staff@gmail.com`    | `secret` |
 | Resident | `priya@gmail.com`         | `secret` |
 
-The admin account is always created. The staff and resident accounts (and others: `anita.staff`, `mohan.staff`, `lakshmi.staff`, `arjun`, `meena`, all `@gmail.com` with password `secret`) are sample data loaded only with the `local` Spring profile.
-With `mise run start` (the `docker` profile), log in as admin and create residents and staff from **Residents** and **Staff** pages.
+The first migration creates the administrator. The staff and resident credentials above belong to the separate `local` SQL fixtures. The disposable demo has its own generated users.
+With `mise run start` (the `docker` profile), sign in as the administrator and [set up the first accounts and assignments](docs/project.md#set-up-a-community). Treat the published credentials as development defaults and replace them before sharing an installation.
 
 ### Checking emails in Mailpit
 The application sends email notifications on ticket events (created, assigned, status changed, etc.) to the concerned users.
-All emails are captured by Mailpit instead of being delivered.
+For local delivery to Mailpit, check the [SMTP settings](docs/development.md#trace-a-notification). Mailpit captures mail for inspection.
 
 1. Open http://localhost:8025.
 2. Raise or update a ticket in HelpDesk.
