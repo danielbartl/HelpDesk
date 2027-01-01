@@ -46,6 +46,8 @@ If delivery must survive an outage, preserve failed publications for retry and h
 
 [TicketDesk.updateTicket](../src/main/java/dev/sivalabs/helpdesk/tickets/control/TicketDesk.java#L314) emits a `TicketUpdatedEvent` on every accepted save. An isolated check using the existing title, description, priority and category captured one update event. This can trigger unnecessary email. The [R10.3 test](../src/test/java/dev/sivalabs/helpdesk/tickets/TicketsTests.java#L1389) covers unchanged assignment.
 
+**Fixed after the review.** An update that differs only in surrounding whitespace or line endings changes and publishes nothing (R7.7).
+
 Compare the normalized values before publishing. Add a test for saving the same details, including a change consisting only of surrounding whitespace.
 
 ## Verification

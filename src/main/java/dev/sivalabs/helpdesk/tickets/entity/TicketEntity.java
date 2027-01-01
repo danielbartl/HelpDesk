@@ -44,6 +44,28 @@ public class TicketEntity extends AuditedEntity {
     @Column(name = "closed_at")
     private Instant closedAt;
 
+    /**
+     * Changes the details an administrator edits, trimmed. Details that differ only in surrounding whitespace or line
+     * endings, which browsers send as CRLF, are the same.
+     *
+     * @return whether anything changed
+     */
+    public boolean changeDetails(String title, String description, TicketPriority priority, Long categoryId) {
+        var newTitle = title.trim();
+        var newDescription = description.trim();
+        if (newTitle.equals(this.title)
+                && newDescription.replace("\r\n", "\n").equals(this.description.replace("\r\n", "\n"))
+                && priority == this.priority
+                && categoryId.equals(this.categoryId)) {
+            return false;
+        }
+        this.title = newTitle;
+        this.description = newDescription;
+        this.priority = priority;
+        this.categoryId = categoryId;
+        return true;
+    }
+
     public Long getId() {
         return id;
     }

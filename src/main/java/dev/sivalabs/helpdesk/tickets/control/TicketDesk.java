@@ -291,7 +291,7 @@ public class TicketDesk {
     /**
      * Updates the ticket's title, description, priority and category. The category must be active, or
      * the one the ticket already has (so a ticket in a deactivated category can still be edited). Changing the
-     * category does not reassign the ticket.
+     * category does not reassign the ticket. Saving the details it already has does nothing.
      */
     public void updateTicket(@Valid UpdateTicketCmd cmd) {
         var t = ticketRepository
@@ -301,10 +301,10 @@ public class TicketDesk {
             LOG.warn("Update of ticket #{} refused: category {} is not active", cmd.id(), cmd.categoryId());
             throw new InvalidTicketCategoryException(cmd.categoryId());
         }
-        t.setTitle(cmd.title().trim());
-        t.setDescription(cmd.description().trim());
-        t.setPriority(cmd.priority());
-        t.setCategoryId(cmd.categoryId());
+        if (!t.changeDetails(cmd.title(), cmd.description(), cmd.priority(), cmd.categoryId())) {
+            LOG.debug("Ticket #{} already has these details; nothing to do", cmd.id());
+            return;
+        }
         LOG.info(
                 "Ticket #{} details updated by user {} (priority {}, category {})",
                 cmd.id(),

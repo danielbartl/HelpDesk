@@ -108,6 +108,8 @@
 ///   reject the update.
 /// - R7.5 — If anyone but an ADMIN updates a ticket, then the component shall refuse.
 /// - R7.6 — If the ticket does not exist, then the component shall report that it was not found.
+/// - R7.7 — When an update leaves the details as they are, apart from surrounding whitespace and line endings, the
+///   component shall change nothing.
 ///
 /// ### R8: Comments
 /// - R8.1 — When the resident who raised a ticket, the staff member assigned to it or an ADMIN comments on it, the

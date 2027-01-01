@@ -59,6 +59,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -1113,6 +1114,24 @@ class TicketsTests extends BaseIT {
         // then
         assertThatThrownBy(updating::run).isInstanceOf(TicketNotFoundException.class);
         assertThat(mvc.get().uri("/tickets/999/edit").with(user(ADMIN))).hasStatus(404);
+    }
+
+    @ParameterizedTest(name = "description saved as \"{0}\"")
+    @ValueSource(strings = {"Drips.\nDay and night.", " Drips.\nDay and night. ", "Drips.\r\nDay and night."})
+    @DisplayName("R7.7 — changes and publishes nothing when only surrounding whitespace or line endings differ")
+    void givenATicketWithATwoLineDescription_whenTheAdminSavesTheSameDetails_thenNothingChanges(String description) {
+        // given
+        signInAs(PRIYA);
+        var id = tickets.createTicket(
+                new CreateTicketCmd("Leak", "Drips.\nDay and night.", MEDIUM, plumbing(), PRIYA.getId()));
+        signInAs(ADMIN);
+
+        // when
+        tickets.updateTicket(new UpdateTicketCmd(id, " Leak ", description, MEDIUM, plumbing()));
+
+        // then
+        assertThat(events.stream(TicketUpdatedEvent.class)).isEmpty();
+        assertThat(tickets.getTicket(id, ADMIN).description()).isEqualTo("Drips.\nDay and night.");
     }
 
     // R8: Comments
