@@ -22,6 +22,8 @@ Disable query parameter logging by default. If developers need it, enable it onl
 
 ### Staff can receive ticket details after deactivation
 
+**Fixed after the review.** Deactivated users are left out of the recipients, residents included. The handover test now asserts the exact recipients.
+
 [TicketNotifications](../src/main/java/dev/sivalabs/helpdesk/notifications/control/TicketNotifications.java#L72) includes the previous assignee on a handover. [UserAccounts](../src/main/java/dev/sivalabs/helpdesk/users/control/UserAccounts.java#L87) returns contacts regardless of active status. In the integration run, the outgoing recipient list included the deactivated worker alongside the reporter and replacement. The test mocks the final email sender.
 
 The [notification brief](briefs/notifications-brief.md) excludes deactivated recipients. Filter inactive accounts when building the recipient list and keep names available for the message body. Strengthen the [handover test](../src/test/java/dev/sivalabs/helpdesk/notifications/TicketNotificationTests.java#L219) to assert the exact recipients. Retain the previous active assignee on ordinary reassignments.

@@ -83,14 +83,14 @@ public class UserAccounts {
         userRepository.flush();
     }
 
-    /** Names and email addresses by user id; ids that do not exist are left out. */
+    /** Names and email addresses by user id, of deactivated users too; ids that do not exist are left out. */
     public Map<Long, UserContact> findContactsByIds(Collection<Long> ids) {
         if (ids.isEmpty()) {
             return Map.of();
         }
         return userRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(
-                        UserEntity::getId, u -> new UserContact(u.getId(), u.getName(), u.getEmail())));
+                        UserEntity::getId, u -> new UserContact(u.getId(), u.getName(), u.getEmail(), u.isActive())));
     }
 
     /** Display names by user id; ids that do not exist are left out. */

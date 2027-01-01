@@ -224,8 +224,41 @@ class TicketNotificationTests extends BaseIT {
 
         // then
         var sent = awaitEmail("Ticket #1 assigned");
-        assertThat(sent.to()).contains("priya@example.com", "anita@example.com");
+        // Ravi is deactivated, so the handover isn't sent there.
+        assertThat(sent.to()).containsExactly("priya@example.com", "anita@example.com");
+        assertThat(sent.cc()).containsExactly(CC);
         assertThat(sent.body()).contains("previous assignee was deactivated");
+    }
+
+    @Test
+    void givenPriyaIsDeactivated_whenTheAdminUpdatesPriyasTicket_thenOnlyRaviIsEmailedAndPriyaIsStillNamed() {
+        // given
+        sql("update users set active = false where id = 900");
+        var ticket = new TicketSnapshot(1L, "Power outage", OPEN, CRITICAL, 900L, 901L);
+
+        // when
+        send(new TicketUpdatedEvent(ticket, 1L));
+
+        // then
+        var sent = awaitEmail("Ticket #1 updated");
+        assertThat(sent.to()).containsExactly("ravi@example.com");
+        assertThat(sent.cc()).containsExactly(CC);
+        assertThat(sent.body()).contains("Priya Nair");
+    }
+
+    @Test
+    void givenPriyaIsDeactivated_whenRaviMovesPriyasTicket_thenTheAdminAloneIsEmailed() {
+        // given
+        sql("update users set active = false where id = 900");
+        var ticket = new TicketSnapshot(1L, "Power outage", IN_PROGRESS, HIGH, 900L, 901L);
+
+        // when
+        send(new TicketStatusChangedEvent(ticket, OPEN, 901L));
+
+        // then
+        var sent = awaitEmail("Ticket #1 is now In progress");
+        assertThat(sent.to()).containsExactly(CC);
+        assertThat(sent.cc()).isEmpty();
     }
 
     /** Sends the event as the tickets component does once its change is committed. */

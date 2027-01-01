@@ -29,8 +29,8 @@ import org.thymeleaf.context.Context;
  * {@code templates/email/}, sharing {@code email/layout.html}.
  *
  * <p>Concerned are the resident who raised the ticket and its assignee, plus the previous assignee on a
- * reassignment; the user who made the change is not told about it. When nobody is left, the administrator gets
- * the email directly.
+ * reassignment; the user who made the change and deactivated users are not told about it. When nobody is left, the
+ * administrator gets the email directly.
  */
 @Component
 @EnableConfigurationProperties(NotificationProperties.class)
@@ -130,6 +130,7 @@ public class TicketNotifications {
                 .filter(id -> !id.equals(event.actorId()))
                 .map(contacts::get)
                 .filter(Objects::nonNull)
+                .filter(UserContact::active)
                 .map(UserContact::email)
                 .filter(email -> !email.equalsIgnoreCase(properties.cc()))
                 .distinct()
