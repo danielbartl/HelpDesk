@@ -90,7 +90,7 @@ The log shows SQL statements without their values. To see the bound values too, 
 
 [TicketEventRelay](../src/main/java/dev/sivalabs/helpdesk/tickets/boundary/TicketEventRelay.java) publishes to the topic exchange `helpdesk.tickets`. The routing keys are `ticket.created`, `ticket.assigned`, `ticket.status-changed`, `ticket.updated` and `ticket.comment-added`.
 
-- If the message never reaches RabbitMQ, check the application logs for `Could not publish`. The ticket stays committed and the relay sends the event again every minute (`helpdesk.tickets.resend-interval`) until RabbitMQ confirms it, also after a restart. To see what is waiting, query `select event_type, status, completion_attempts, publication_date from event_publication where completion_date is null`. In rare cases an event, and so its email, arrives twice.
+- If the message never reaches RabbitMQ, check the application logs for `Could not publish`. The ticket stays committed and the relay sends the event again every minute (`helpdesk.tickets.resend-interval`) until RabbitMQ confirms it, also after a restart. To see what is waiting, query `select event_type, status, completion_attempts, publication_date from event_publication`; an event is deleted once it was sent. In rare cases an event, and so its email, arrives twice.
 - Check the `helpdesk.notifications.ticket-events` queue, bound to `ticket.#`. After listener retries are exhausted, inspect `helpdesk.notifications.ticket-events.dlq`.
 - [TicketNotifications](../src/main/java/dev/sivalabs/helpdesk/notifications/control/TicketNotifications.java) looks up the reporter and assignee, plus the previous assignee on reassignment. It excludes the actor from direct recipients. The configured administrator address receives a copy or becomes the sole recipient if nobody else remains. Deactivated users get no email, but the message still names them.
 - Set `NOTIFICATIONS_FROM`, `NOTIFICATIONS_CC` and `APP_BASE_URL` for the sender, administrator and ticket links. Configure SMTP with `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USERNAME` and `EMAIL_PASSWORD`.
@@ -108,7 +108,7 @@ ollama pull qwen3-embedding:0.6b
 
 Chat and embeddings have separate providers. To use OpenAI for both, set `SPRING_AI_MODEL_CHAT=openai` and `SPRING_AI_MODEL_EMBEDDING=openai`, then supply `OPENAI_API_KEY` through the environment. The Docker stack defaults chat to OpenAI and leaves embeddings on Ollama at `http://ollama:11434`, with the Ollama service commented out. Supply a reachable model endpoint or explicitly configure both providers in the container.
 
-At startup, the knowledge base splits [community documents](../src/main/resources/knowledge-base) at `##` headings and embeds the sections in memory. An embedding failure leaves the application running. Check for `Knowledge base loaded` after restoring the provider and restarting. The assistant sends up to four retrieved sections and the last ten non-error turns to the chat model. A draft requires the user's confirmation.
+At startup, the knowledge base splits [community documents](../src/main/resources/knowledge-base) at `##` headings and embeds the sections in memory. An embedding failure leaves the application running, with the sections loaded until then. Check for `Knowledge base loaded` after restoring the provider and restarting. The assistant sends up to four retrieved sections and the last ten non-error turns to the chat model. A draft requires the user's confirmation.
 
 ## Use the ticket tools
 

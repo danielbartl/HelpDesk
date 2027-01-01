@@ -157,7 +157,11 @@ public class TicketNotifications {
         var html = templateEngine.process(template, context);
 
         emails.sendHtml(properties.from(), to, cc, subject, html);
-        LOG.info("Sent '{}' to {} (cc {})", subject, to, cc);
+        LOG.info(
+                "Ticket #{}: {} emailed to {} addresses",
+                t.id(),
+                event.getClass().getSimpleName(),
+                to.size() + cc.size());
     }
 
     private static String name(Map<Long, UserContact> contacts, Long id) {

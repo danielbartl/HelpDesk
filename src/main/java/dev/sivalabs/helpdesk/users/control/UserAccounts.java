@@ -56,7 +56,7 @@ public class UserAccounts {
             throw new EmailAlreadyExistsException(email);
         }
         var user = new UserEntity();
-        user.setName(cmd.name());
+        user.setName(cmd.name().trim());
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(cmd.password()));
         user.setRole(cmd.role());

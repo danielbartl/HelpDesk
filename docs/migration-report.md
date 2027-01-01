@@ -47,8 +47,7 @@ and the brief skills now come from the fullstack4j marketplace (`.claude/setting
 
 **Status (2027-01-01):** HelpDesk is on 0.8.1, without code changes. Its BOM no longer overrides the library versions of
 the application's Spring Boot release. That never showed here, because HelpDesk and 0.8.0 were both on Spring Boot 4.2.0. HelpDesk then moved to 4.2.1, and all
-of Spring's libraries followed. `notifications` has its spec now, from its brief; `knowledgebase` and `users` still lack
-one.
+of Spring's libraries followed. `notifications` has its spec now, from its brief, and `users` and `knowledgebase` have theirs, from the code.
 
 ### F1 — Starters can't be used with Shadwick or with JPA (improvement)
 `fullstack4j-spring-boot-starter` 0.7.0 brings MongoDB, Wicket Oat 0.6.0 and `dev.jbaby:wicket-spring-boot-starter`
@@ -428,8 +427,7 @@ setting authoritative.
 
 ## HelpDesk: temporary state to clean up
 
-- The tests outside the ported pages (`AuthorizationTests`, `KnowledgeBaseTests`, `MarkdownSectionsTests`,
-  `TimeZoneTests`) are still in their old style.
+- The tests outside the ported pages (`AuthorizationTests`, `TimeZoneTests`) are still in their old style.
 - The analytics requirements cover `TicketStatistics`, which is in `tickets.control` because it reads the ticket
   repository; its tests live with the analytics component (`AnalyticsTests`).
 - RabbitMQ: the ticket events moved to `tickets.entity`, so their JSON type ids changed and the converter now

@@ -31,6 +31,8 @@
 ///   longer than 500, then the component shall reject the resident.
 /// - R2.10 — If another user already has the email, ignoring case, then the component shall reject the resident.
 ///   _(why: the email signs the user in)_
+/// - R2.11 — If the initial password is longer than 72 bytes, which are 72 characters without accents or symbols, then
+///   the component shall reject the resident. _(why: BCrypt, which hashes it, takes no more)_
 ///
 /// ### R3: Only an admin manages residents
 /// - R3.1 — If anyone but an ADMIN lists or adds residents, then the component shall refuse.

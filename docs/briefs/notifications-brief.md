@@ -92,6 +92,7 @@ As a resident or a staff member concerned by a ticket, I want an email whenever 
 - record: a deactivated resident or staff member is no longer concerned and gets no email _(rejected: telling them as before)_
 - record: a change stands when its email cannot be sent; the email is retried and then set aside _(rejected: undoing the change; dropping the email)_
 - record: in rare cases a person may get the same notification twice, when it is tried again after it actually went through _(why: a repeated email does less harm than a lost one; decided on 2027-01-01; rejected: recording which emails were sent to rule out repeats)_
+- record: the log names the ticket and how many addresses an email went to, not the addresses (2027-01-01) _(rejected: logging the addresses)_
 
 ## Open issues
 - none

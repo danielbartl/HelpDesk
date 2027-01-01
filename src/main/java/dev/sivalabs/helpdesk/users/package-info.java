@@ -37,8 +37,9 @@
 ///   _(why: they may sign in again anyway; decided on 2027-01-01)_
 ///
 /// ### R3: Keep the accounts
-/// - R3.1 — When an account is created, the component shall store it as active, with its role and its email trimmed and
-///   in lower case.
+/// - R3.1 — When an account is created, the component shall store it as active, with its role, its name trimmed, and
+/// its
+///   email trimmed and in lower case.
 /// - R3.2 — When an account is created, the component shall store a hash of its password, never the password.
 /// - R3.3 — If another account has the email, ignoring case, then the component shall refuse to create the account.
 ///   _(why: the email signs the user in, whatever their role)_
@@ -64,6 +65,9 @@
 /// ### R5: Tell who is signed in
 /// - R5.1 — While a user is signed in, the component shall tell their id.
 /// - R5.2 — If nobody is signed in where a user is required, then the component shall refuse access.
+/// - R5.3 — While a user is signed in, the component shall tell the name and email they signed in with, also when an
+///   administrator changes them meanwhile. _(why: seeing the old ones until the next sign-in does no harm; decided on
+///   2027-01-01)_
 ///
 /// ### R6: Decide who may do what
 /// - R6.1 — The component shall let an ADMIN and a USER create tickets, but not a STAFF.

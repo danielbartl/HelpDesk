@@ -71,6 +71,7 @@
 - record: `notifications` is a capability of its own _(rejected: telling the people concerned as part of `tickets`; leaving it unnamed behind `tickets`)_
 - record: editing and deactivating a resident are in scope, as an extension of `residents` _(rejected: keeping them out of scope)_
 - record: the page frame, the welcome for visitors and signing in are the frame around the capabilities, not capabilities _(rejected: briefing them as capabilities of their own)_
+- record: nobody registers themselves, because only the administrator knows who lives or works in the community (2027-01-01) _(rejected: self-registration)_
 
 ## Open issues
-- why is self-registration out of scope: does only the administrator know who lives or works in the community, or is it just not needed yet?
+- none

@@ -283,6 +283,35 @@ class ResidentsTests extends BaseIT {
         assertThat(accountsWithTheResidentRole()).isEmpty();
     }
 
+    @ParameterizedTest(name = "{1} times {0}")
+    @CsvSource({"x, 73", "ä, 37"})
+    @DisplayName("R2.11 — rejects a resident whose initial password is longer than 72 bytes")
+    void givenAPasswordOver72Bytes_whenAddingAResident_thenTheResidentIsRejectedForThePassword(
+            String character, int times) {
+        // given
+        var person = aValidResident().with("password", character.repeat(times));
+
+        // when
+        var rejection = catchThrowable(() -> residents.createResident(person.command()));
+
+        // then
+        assertThat(rejectedValues(rejection)).containsExactly("password");
+        assertThat(accountsWithTheResidentRole()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("R2.11 — accepts an initial password of 72 bytes")
+    void givenAPasswordOf72Bytes_whenAddingAResident_thenTheResidentIsAdded() {
+        // given
+        var person = aValidResident().with("password", "x".repeat(72));
+
+        // when
+        residents.createResident(person.command());
+
+        // then
+        assertThat(accountsWithTheResidentRole()).hasSize(1);
+    }
+
     // R3: Only an admin manages residents
 
     @Test

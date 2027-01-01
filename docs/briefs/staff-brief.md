@@ -50,6 +50,8 @@
 - record: a new category must be active, a category deactivated since may be kept _(rejected: rejecting every inactive category; dropping inactive categories on save)_
 - record: deactivating a staff member hands over their open tickets _(rejected: leaving them assigned to someone who cannot sign in)_
 - record: a staff member who is signed in when they are deactivated is signed out at once (2027-01-01) _(rejected: refusing them only at their next sign-in)_
+- record: deactivating or activating a staff member who does not exist reports that they were not found (2027-01-01) _(rejected: ignoring it)_
+- record: an initial password longer than BCrypt takes, 72 bytes, is rejected (2027-01-01) _(rejected: a server error, as before)_
 
 ## Open issues
-- deactivating or activating a staff member who does not exist: the spec does not say (the code reports them as not found)
+- none

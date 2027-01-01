@@ -1,9 +1,15 @@
 package dev.sivalabs.helpdesk.users.control;
 
-/** Shared validation rules for the profile fields on the resident and staff forms. */
+/** Shared validation rules for the fields on the resident and staff forms. */
 public final class ProfileFields {
     public static final String MOBILE_PATTERN = "^$|^\\+?[0-9]{10,15}$";
     public static final String MOBILE_MESSAGE = "Enter a valid mobile number (10 to 15 digits, optional leading +)";
+
+    /** BCrypt, which hashes the password, takes no more. */
+    public static final int PASSWORD_MAX_BYTES = 72;
+
+    public static final String PASSWORD_TOO_LONG =
+            "Password must be at most 72 characters, fewer with accents or symbols";
 
     private ProfileFields() {}
 

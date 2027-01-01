@@ -32,6 +32,8 @@
 /// shall
 ///   reject the staff member.
 /// - R2.10 — If another user already has the email, ignoring case, then the component shall reject the staff member.
+/// - R2.11 — If the initial password is longer than 72 bytes, which are 72 characters without accents or symbols, then
+///   the component shall reject the staff member. _(why: BCrypt, which hashes it, takes no more)_
 ///
 /// ### R3: Update a staff member
 /// - R3.1 — When a staff member is updated, the component shall store their name, email in lower case, mobile,
@@ -58,6 +60,9 @@
 /// - R4.4 — When an inactive staff member is activated, the component shall list them as active and let them sign in.
 /// - R4.5 — When a signed-in staff member is deactivated, the component shall sign them out: their next request is
 ///   answered as a visitor's.
+/// - R4.6 — If the id of someone who is deactivated or activated is not a staff member's, then the component shall
+/// report
+///   that the staff member was not found.
 ///
 /// ### R5: Offer staff to other components
 /// - R5.1 — The component shall offer the ids of the active staff members who handle a category, in ascending order.

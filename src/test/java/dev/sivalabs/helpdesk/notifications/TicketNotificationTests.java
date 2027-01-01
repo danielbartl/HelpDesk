@@ -30,9 +30,12 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailSendException;
@@ -48,6 +51,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * and a mail server that takes every email.
  */
 @Sql("/test-data.sql")
+@ExtendWith(OutputCaptureExtension.class)
 class TicketNotificationTests extends BaseIT {
     static final long ADMIN = 1L;
     static final long PRIYA = 900L;
@@ -417,6 +421,28 @@ class TicketNotificationTests extends BaseIT {
         assertThat(rabbitTemplate.receiveAndConvert(SET_ASIDE, 15_000)).isEqualTo(event);
         assertThat(tries).hasSize(4);
         assertThat(taken).isEmpty();
+    }
+
+    // R4: What the log says
+
+    @Test
+    @DisplayName("R4.1 — logs the ticket, the event and the number of addresses, but no address")
+    void givenPriyasTicketAssignedToRavi_whenTheAdminUpdatesIt_thenTheLogCountsTheAddressesWithoutNamingThem(
+            CapturedOutput log) {
+        // given
+        var before = log.getAll().length();
+        var ticket = new TicketSnapshot(1L, "Power outage", OPEN, HIGH, PRIYA, RAVI);
+
+        // when
+        send(new TicketUpdatedEvent(ticket, ADMIN));
+
+        // then
+        awaitEmail("Ticket #1 updated");
+        await().atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(log.getAll().substring(before))
+                        .contains("Ticket #1: TicketUpdatedEvent emailed to 3 addresses"));
+        assertThat(log.getAll().substring(before))
+                .doesNotContain("priya@example.com", "ravi@example.com", ADMIN_ADDRESS);
     }
 
     // The vocabulary the tests above are written in

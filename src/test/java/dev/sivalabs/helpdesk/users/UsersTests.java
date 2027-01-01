@@ -249,10 +249,10 @@ class UsersTests extends BaseIT {
 
     @ParameterizedTest
     @EnumSource(Role.class)
-    @DisplayName("R3.1 — stores a new account as active, with its role and its email trimmed and in lower case")
-    void givenAnEmailWithSpacesAndCapitals_whenCreatingAnAccount_thenItIsActiveWithItsRoleAndThePlainEmail(Role role) {
+    @DisplayName("R3.1 — stores a new account as active, with its role, its name trimmed and its email plain")
+    void givenANameAndEmailWithSpacesAround_whenCreatingAnAccount_thenItIsActiveWithItsRoleAndBothTrimmed(Role role) {
         // given
-        var account = new CreateUserCmd("Jane Doe", "  Jane@Example.COM ", PASSWORD, role);
+        var account = new CreateUserCmd("  Jane Doe ", "  Jane@Example.COM ", PASSWORD, role);
 
         // when
         var id = tx.execute(_ -> users.createUser(account));
@@ -476,6 +476,26 @@ class UsersTests extends BaseIT {
 
         // then
         assertThat(refusal).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("R5.3 — shows a signed-in user the name they signed in with until they sign in again")
+    void givenASignedInUser_whenTheirNameAndEmailAreChanged_thenTheySeeTheNewOnesAfterTheNextSignIn() {
+        // given
+        var jane = create("Jane Doe", "jane@example.com", Role.ROLE_USER);
+        var janesBrowser = theSessionOf("jane@example.com");
+
+        // when
+        change(jane, "Jane Roe", "jane.roe@example.com");
+
+        // then
+        assertThat(mvc.get().uri("/home").session(janesBrowser))
+                .bodyText()
+                .contains("Jane Doe", "jane@example.com")
+                .doesNotContain("Jane Roe", "jane.roe@example.com");
+        assertThat(mvc.get().uri("/home").session(theSessionOf("jane.roe@example.com")))
+                .bodyText()
+                .contains("Jane Roe", "jane.roe@example.com");
     }
 
     // The vocabulary the tests above are written in

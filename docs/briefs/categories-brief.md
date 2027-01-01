@@ -47,7 +47,7 @@
 - record: a category is deactivated, never deleted _(rejected: deleting a category)_
 - record: category names are unique ignoring case _(rejected: names that differ only in case)_
 - record: only an active category is offered for new tickets _(rejected: offering every category)_
+- record: deactivating or activating a category that does not exist reports it as not found, and a repeat changes nothing, as for residents and staff (2027-01-01) _(rejected: rejecting a repeat)_
 
 ## Open issues
-- deactivating or activating a category that does not exist: the spec does not say (the code reports it as not found)
-- deactivating an inactive category or activating an active one: the spec does not say (the code changes nothing)
+- none

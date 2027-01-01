@@ -41,6 +41,7 @@
 ## Decisions
 - record: an email belongs to one person, whatever their role, ignoring case _(rejected: unique per role)_ — the email signs the person in
 - record: an administrator adds every resident _(rejected: residents registering themselves)_
+- record: an initial password longer than BCrypt takes, 72 bytes, is rejected (2027-01-01) _(rejected: a server error, as before)_
 
 ## Open issues
 - none

@@ -70,6 +70,8 @@
 - record: a move is checked against the status the person saw _(rejected: the last move wins)_
 - record: resolved and closed tickets stay with a deactivated staff member _(rejected: handing them over too)_
 - record: images are checked by their content, not by their name _(rejected: trusting the file name)_
+- record: a ticket submitted twice, for example by a double click, makes one ticket (2027-01-01; not built yet, see the [roadmap](../roadmap.md)) _(rejected: two tickets)_
+- record: an event is deleted once it was sent, because it holds what people wrote (2027-01-01) _(rejected: keeping every event)_
 
 ## Open issues
-- a ticket submitted twice, for example by a double click: the spec does not say whether that makes two tickets
+- none

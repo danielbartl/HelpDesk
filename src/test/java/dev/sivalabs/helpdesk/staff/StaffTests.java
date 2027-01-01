@@ -294,6 +294,35 @@ class StaffTests extends BaseIT {
         assertThat(staff.findStaffMembers()).isEmpty();
     }
 
+    @ParameterizedTest(name = "{1} times {0}")
+    @CsvSource({"x, 73", "ä, 37"})
+    @DisplayName("R2.11 — rejects a staff member whose initial password is longer than 72 bytes")
+    void givenAPasswordOver72Bytes_whenAddingAStaffMember_thenTheStaffMemberIsRejectedForThePassword(
+            String character, int times) {
+        // given
+        var person = aValidStaffMember().with("password", character.repeat(times));
+
+        // when
+        var rejection = catchThrowable(() -> staff.createStaffMember(person.command()));
+
+        // then
+        assertThat(rejectedValues(rejection)).containsExactly("password");
+        assertThat(staff.findStaffMembers()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("R2.11 — accepts an initial password of 72 bytes")
+    void givenAPasswordOf72Bytes_whenAddingAStaffMember_thenTheStaffMemberIsAdded() {
+        // given
+        var person = aValidStaffMember().with("password", "x".repeat(72));
+
+        // when
+        staff.createStaffMember(person.command());
+
+        // then
+        assertThat(staff.findStaffMembers()).hasSize(1);
+    }
+
     // R3: Update a staff member
 
     @Test
@@ -514,6 +543,18 @@ class StaffTests extends BaseIT {
         TestSecurityContextHolder.clearContext();
         assertThat(mvc.get().uri("/home").session(ravisBrowser)).hasRedirectedUrl("/login");
         assertThat(ravisBrowser.isInvalid()).isTrue();
+    }
+
+    @ParameterizedTest(name = "id {0}, active: {1}")
+    @CsvSource({"1, false", "1, true", "9999, false", "9999, true"})
+    @DisplayName("R4.6 — reports that the staff member was not found for an administrator's or an unknown id")
+    void givenAnIdThatIsNotAStaffMembers_whenDeactivatingOrActivatingIt_thenTheStaffMemberIsNotFound(
+            long id, boolean active) {
+        // when
+        var rejection = catchThrowable(() -> staff.setStaffActive(id, active));
+
+        // then
+        assertThat(rejection).isInstanceOf(StaffMemberNotFoundException.class);
     }
 
     // R5: Offer staff to other components

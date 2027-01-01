@@ -46,6 +46,8 @@ import dev.sivalabs.helpdesk.users.entity.SecurityUser;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -68,6 +70,9 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.modulith.events.core.EventPublicationRepository;
+import org.springframework.modulith.events.core.PublicationTargetIdentifier;
+import org.springframework.modulith.events.core.TargetEventPublication;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -100,6 +105,10 @@ class TicketsTests extends BaseIT {
 
     static final String LASTING_QUEUE = "tickets-tests";
 
+    /** What the table of the events to send calls the listener that sends them. */
+    static final String THE_RELAY =
+            "dev.sivalabs.helpdesk.tickets.boundary.TicketEventRelay.send(%s)".formatted(TicketEvent.class.getName());
+
     @Autowired
     Tickets tickets;
 
@@ -117,6 +126,9 @@ class TicketsTests extends BaseIT {
 
     @Autowired
     ApplicationEvents events;
+
+    @Autowired
+    EventPublicationRepository publications;
 
     @Autowired
     AmqpAdmin amqpAdmin;
@@ -1462,14 +1474,15 @@ class TicketsTests extends BaseIT {
     void givenTheApplicationCrashedBeforeSendingAnEvent_whenItRunsAgain_thenTheEventArrives() {
         // given
         var id = raise(PRIYA, "Leak", "Plumbing");
+        var unsent = events.stream(TicketCreatedEvent.class)
+                .filter(created -> created.ticket().id() == id)
+                .findFirst()
+                .orElseThrow();
         var queue = aLastingQueueForEveryTicketEvent();
 
         // when the event is stored as it is between the commit and the sending
-        sql("""
-                update event_publication
-                set status = 'PUBLISHED', completion_date = null,
-                    publication_date = now() - interval '1 hour', last_resubmission_date = now() - interval '1 hour'
-                where serialized_event like ?""", "%\"id\":" + id + ",%");
+        tx.executeWithoutResult(_ -> publications.create(TargetEventPublication.of(
+                unsent, PublicationTargetIdentifier.of(THE_RELAY), Instant.now().minus(1, ChronoUnit.HOURS))));
 
         // then
         assertThat(receiveEvent(queue))
@@ -1478,7 +1491,33 @@ class TicketsTests extends BaseIT {
                         event -> assertThat(event.ticket().id()).isEqualTo(id));
     }
 
+    @Test
+    @DisplayName("R10.5 — keeps nothing of a comment's event once it was sent")
+    void givenPriyasTicket_whenPriyaCommentsOnIt_thenTheSentEventIsNoLongerStored() {
+        // given
+        var id = raise(PRIYA, "Leak", "Plumbing");
+        var queue = aQueueForEveryTicketEvent();
+
+        // when
+        as(PRIYA, () -> {
+            tickets.addComment(new AddCommentCmd(id, 900L, "My key is under the mat"), PRIYA);
+            return null;
+        });
+
+        // then
+        assertThat(receiveEvent(queue)).isInstanceOf(TicketCommentAddedEvent.class);
+        assertThat(storedEventsWith("My key is under the mat")).isZero();
+    }
+
     // The vocabulary the tests above are written in
+
+    /** How many events the table of the events to send holds with the text. */
+    Integer storedEventsWith(String text) {
+        return jdbcTemplate.queryForObject(
+                "select count(*) from event_publication where serialized_event like ?",
+                Integer.class,
+                "%" + text + "%");
+    }
 
     /** A ticket Priya raised in Plumbing, which the staff member handles: it is assigned to them. */
     long raiseFor(SecurityUser plumber) {

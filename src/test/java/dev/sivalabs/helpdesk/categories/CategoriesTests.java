@@ -278,6 +278,37 @@ class CategoriesTests extends BaseIT {
         assertThat(categoryCatalog.isActiveCategory(electrical.id())).isTrue();
     }
 
+    @ParameterizedTest(name = "active: {0}")
+    @ValueSource(booleans = {false, true})
+    @DisplayName("R4.4 — reports a category that does not exist as not found, when deactivated or activated")
+    void givenNoCategoryWithAnId_whenDeactivatingOrActivatingIt_thenItIsReportedAsNotFound(boolean active) {
+        // given
+        var unknownId = 9999L;
+
+        // when
+        var outcome = catchThrowable(() -> categories.setActive(unknownId, active));
+
+        // then
+        assertThat(outcome).isInstanceOf(CategoryNotFoundException.class);
+    }
+
+    @ParameterizedTest(name = "active: {0}")
+    @ValueSource(booleans = {false, true})
+    @DisplayName("R4.5 — changes nothing when a category is deactivated or activated again")
+    void givenACategoryThatIsSoAlready_whenDeactivatingOrActivatingItAgain_thenNothingChanges(boolean active) {
+        // given
+        var electrical = category("Electrical");
+        categories.setActive(electrical.id(), active);
+        var before = categories.findAllCategories();
+
+        // when
+        categories.setActive(electrical.id(), active);
+
+        // then
+        assertThat(categories.findAllCategories()).isEqualTo(before);
+        assertThat(category("Electrical").active()).isEqualTo(active);
+    }
+
     // R5: Only an admin manages categories
 
     @Test

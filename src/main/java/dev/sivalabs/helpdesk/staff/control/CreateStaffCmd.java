@@ -1,5 +1,6 @@
 package dev.sivalabs.helpdesk.staff.control;
 
+import dev.sivalabs.helpdesk.users.control.MaxBytes;
 import dev.sivalabs.helpdesk.users.control.ProfileFields;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -9,7 +10,7 @@ import java.io.Serializable;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A new staff member, with the rules it has to meet (R2.5 to R2.9). The component names are the fields' names on the
+ * A new staff member, with the rules it has to meet (R2.5 to R2.9, R2.11). The component names are the fields' names on the
  * page, so a violation can be shown next to its field.
  */
 public record CreateStaffCmd(
@@ -23,6 +24,7 @@ public record CreateStaffCmd(
 
         @NotBlank(message = "Password is required")
         @Size(min = 8, message = "Password must be at least 8 characters")
+        @MaxBytes(value = ProfileFields.PASSWORD_MAX_BYTES, message = ProfileFields.PASSWORD_TOO_LONG)
         @Nullable
         String password,
 

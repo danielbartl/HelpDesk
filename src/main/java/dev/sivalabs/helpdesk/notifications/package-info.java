@@ -38,6 +38,10 @@
 /// - R3.2 — If the last try fails too, then the component shall set the ticket's event aside in the queue
 ///   `helpdesk.notifications.ticket-events.dlq`. _(why: someone can look at it; nothing is lost silently)_
 ///
+/// ### R4: What the log says
+/// - R4.1 — When an email is sent, the component shall log the ticket, what happened to it and how many addresses the
+///   email went to, but not the addresses. _(why: the log is no place for personal data)_
+///
 /// ## Events
 /// - publishes nothing
 /// - listens to `TicketCreatedEvent`, `TicketAssignedEvent`, `TicketStatusChangedEvent`, `TicketUpdatedEvent` and

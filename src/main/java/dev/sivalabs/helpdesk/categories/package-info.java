@@ -35,6 +35,9 @@
 /// - R4.1 — When a category is deactivated, the component shall no longer offer it as active.
 /// - R4.2 — When a category is deactivated, the component shall still list it.
 /// - R4.3 — When a deactivated category is activated, the component shall offer it as active again.
+/// - R4.4 — If a category that is deactivated or activated does not exist, then the component shall report it as not
+///   found.
+/// - R4.5 — When an inactive category is deactivated or an active one activated, the component shall change nothing.
 ///
 /// ### R5: Only an admin manages categories
 /// - R5.1 — If anyone but an ADMIN adds, updates, deactivates or activates a category, then the component shall refuse.
