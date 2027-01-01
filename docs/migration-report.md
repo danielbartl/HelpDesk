@@ -178,6 +178,10 @@ parameters, which the compiler adds in exactly this case.
 
 ## Shadwick
 
+**Status (2027-01-01):** HelpDesk is on Shadwick 0.4.1, ahead of the 0.4.0 that fullstack4j 0.8.1 pins. Its look is now
+Shadwick's `siva` skin, so the `siva` theme keeps only the rule for HelpDesk's own logo, and the pages load nothing from
+Google Fonts. The New Ticket page saves with `SwSubmitButton`, which ignores a second click.
+
 **Status (2026-12-15):** Shadwick 0.4.0 (released 2026-12-14, items B1–D3 of its roadmap) closes S1, S3, S5, S6,
 S8, S10, S11, S13 and S15, renames the data table's `clear` link (S7) and documents S9; S2 became its Spring Boot
 guide. Each entry below says what replaced its workaround. HelpDesk is on 0.4.0 and its workarounds are gone: `ShadwickTexts` and its loader (the wording is in
@@ -346,7 +350,7 @@ theme lost its ink outlines and hard shadows, and aurora its gradient buttons, w
 rules select on are the same (`data-variant`, absent for the default variant; `aria-current`), and Shadwick keeps its
 own rules in cascade layers, so renaming the classes was the whole fix. Likewise the `shadleaf.skin` property
 (`SHADLEAF_SKIN`) was silently ignored: Shadwick takes its skin from `ShadwickSettings.setSkin(Skin)`. HelpDesk now
-reads `app.skin` (`APP_SKIN`, default `vega`) and passes it on.
+reads `app.skin` (`APP_SKIN`, default `vega`, since 0.4.1 `siva`) and passes it on.
 **Suggestion:** a "Coming from Shadleaf" page: the `sw-` prefix on every class (unchanged attributes and tokens), the
 skin setting, and that a theme's tokens carry over as they are.
 **Fixed in 0.4.0:** the "Coming from Shadleaf" guide.

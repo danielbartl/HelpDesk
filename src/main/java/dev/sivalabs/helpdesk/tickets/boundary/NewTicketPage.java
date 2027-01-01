@@ -2,6 +2,7 @@ package dev.sivalabs.helpdesk.tickets.boundary;
 
 import dev.jbaby.shadwick.components.SwCard;
 import dev.jbaby.shadwick.components.SwFormErrors;
+import dev.jbaby.shadwick.components.SwSubmitButton;
 import dev.jbaby.shadwick.components.form.SwFileDropzone;
 import dev.sivalabs.helpdesk.categories.control.CategoryCatalog;
 import dev.sivalabs.helpdesk.categories.entity.Category;
@@ -9,7 +10,6 @@ import dev.sivalabs.helpdesk.shell.boundary.CancelLink;
 import dev.sivalabs.helpdesk.shell.boundary.FieldErrors;
 import dev.sivalabs.helpdesk.shell.boundary.Fields;
 import dev.sivalabs.helpdesk.shell.boundary.HelpDeskPage;
-import dev.sivalabs.helpdesk.shell.boundary.SaveButton;
 import dev.sivalabs.helpdesk.tickets.control.CreateTicketCmd;
 import dev.sivalabs.helpdesk.tickets.control.ImageUpload;
 import dev.sivalabs.helpdesk.tickets.control.InvalidAttachmentException;
@@ -148,8 +148,9 @@ public class NewTicketPage extends HelpDeskPage {
         return new CancelLink("cancel", TicketList.of(accessPolicy, principal()).page());
     }
 
+    /** Creates one ticket however often it is clicked: it ignores further clicks while its request is running (R1.8). */
     private Component save() {
-        return new SaveButton("save");
+        return new SwSubmitButton("save");
     }
 
     private void save(Form<?> form) {

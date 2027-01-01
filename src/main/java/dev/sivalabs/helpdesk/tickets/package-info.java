@@ -38,6 +38,9 @@
 ///   reject the ticket.
 /// - R1.6 — If the category is unknown or inactive, then the component shall reject the ticket.
 /// - R1.7 — If a staff member creates a ticket, then the component shall refuse.
+/// - R1.8 — While a ticket is being created, the New Ticket page shall ignore further clicks on Create Ticket, so that
+/// a
+///   double click makes one ticket.
 ///
 /// ### R2: Images
 /// - R2.1 — When a ticket is created with images, the component shall store each with its file name and the type

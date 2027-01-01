@@ -5,11 +5,7 @@ Remove a step when it is done; the specs, the briefs and the git history record 
 
 ## Next steps
 
-1. **A ticket submitted twice makes one ticket**, for example by a double click (decided on 2027-01-01, in the
-   [brief](briefs/tickets-brief.md)). The save button becomes Shadwick's submit button, which ignores a repeated click
-   from Shadwick 0.4.1 on. It waits for that release. Then the spec and a test.
-2. **README screenshots.** Those in `docs/assets` are from 2026-12-04, before the pages moved to Wicket and Shadwick.
-   The [system document](development.md#generate-the-system-document) takes current ones.
+None: everything decided is built.
 
 **Before a deployment:** drain the RabbitMQ notifications queue, or accept losing the emails still in it. The reason is
 in the [migration report](migration-report.md#helpdesk-temporary-state-to-clean-up).

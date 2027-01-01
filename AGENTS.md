@@ -99,5 +99,6 @@ PostgreSQL (the JPA add-on, with Spring Modulith's event publication registry). 
   `BlankSlateScreenTourTests` (Playwright; install the browser once with
   `./mvnw exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"`).
   Add a tour stop for a new page with an id or a form state worth showing.
-- Themes are `static/css/themes/<app.theme>.css`: shadcn tokens plus a few rules on Shadwick's `sw-` classes. The
-  skin (`app.skin`, `APP_SKIN`) picks Shadwick's component shapes.
+- The look is Shadwick's `siva` skin (`app.skin`, `APP_SKIN`), which brings the colors and the font too. Themes are
+  `static/css/themes/<app.theme>.css`: shadcn tokens plus a few rules on Shadwick's `sw-` classes; `siva.css` holds only
+  the rule for HelpDesk's own logo.

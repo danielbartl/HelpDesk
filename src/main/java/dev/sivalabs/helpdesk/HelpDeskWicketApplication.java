@@ -33,7 +33,7 @@ public class HelpDeskWicketApplication extends WebApplication {
     private final Skin skin;
 
     public HelpDeskWicketApplication(
-            @Value("${app.theme:#{null}}") @Nullable String theme, @Value("${app.skin:vega}") String skin) {
+            @Value("${app.theme:#{null}}") @Nullable String theme, @Value("${app.skin:siva}") String skin) {
         this.theme = theme;
         this.skin = Skin.valueOf(skin.toUpperCase());
     }
@@ -48,7 +48,7 @@ public class HelpDeskWicketApplication extends WebApplication {
     protected void init() {
         super.init();
         getMarkupSettings().setStripWicketTags(true);
-        // the application themes load their fonts from Google Fonts
+        // the themes aurora, fern and orchard load their fonts from Google Fonts
         getCspSettings()
                 .blocking()
                 .add(CSPDirective.STYLE_SRC, "https://fonts.googleapis.com")

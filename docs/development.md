@@ -81,7 +81,7 @@ HelpDesk runs as one Spring Boot application. Spring Modulith checks the depende
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL connection when no service connection overrides it |
 | `SPRING_RABBITMQ_HOST`, `SPRING_RABBITMQ_PORT`, `SPRING_RABBITMQ_USERNAME`, `SPRING_RABBITMQ_PASSWORD` | RabbitMQ connection |
 | `APP_TIMEZONE` | Date display, dashboard day boundaries and the database session zone. Defaults to `Asia/Kolkata`. |
-| `app.theme`, `APP_SKIN` | [Theme stylesheet](../src/main/resources/static/css/themes) and Shadwick component shapes. Defaults are `siva` and `vega`. |
+| `app.theme`, `APP_SKIN` | [Theme stylesheet](../src/main/resources/static/css/themes) and Shadwick's skin, the component shapes. Both default to `siva`; that skin brings HelpDesk's colors and font. The other themes go with `vega`, or `maia` for `orchard`. |
 | `TELEMETRY_ENABLED`, `TRACING_ENABLED` | OpenTelemetry and tracing switches. The JVM defaults are off. The container stack enables both. |
 
 The log shows SQL statements without their values. To see the bound values too, set `jdbc.datasource-proxy.query.enable-logging=true`, but only on a database with sample data, because they include email addresses and password hashes. Revisions before this default changed logged them, so treat older application logs and test reports as sensitive.
