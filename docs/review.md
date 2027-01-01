@@ -6,7 +6,9 @@ Reviewed revision `aa70f32` on 18 December 2026. The review covered ticket handl
 
 ### A failed local migration can erase the configured schema
 
-[FlywayConfig](../src/main/java/dev/sivalabs/helpdesk/FlywayConfig.java#L22) enables cleaning under the `local` profile. The exception handler calls `flyway.clean()` after any migration exception and then migrates again. A configuration pointing at a populated database can therefore lose data even for a migration validation error.
+**Fixed after the review.** `FlywayConfig` is gone, so a failed migration stops the startup. [LocalMigrationTests](../src/test/java/dev/sivalabs/helpdesk/LocalMigrationTests.java) reproduced the data loss and now checks that an existing row survives.
+
+`FlywayConfig` enables cleaning under the `local` profile. The exception handler calls `flyway.clean()` after any migration exception and then migrates again. A configuration pointing at a populated database can therefore lose data even for a migration validation error.
 
 Let migration errors stop startup and keep any reset operation explicit. Test with a disposable schema and a failed migration, checking that a pre-existing row survives. This finding comes from code inspection. No destructive migration was run.
 

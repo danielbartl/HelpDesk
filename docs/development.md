@@ -18,7 +18,15 @@ Open [localhost:8080](http://localhost:8080). The two Compose configurations pub
 ./mvnw spring-boot:test-run -Dspring-boot.run.arguments=--fullstack4j.sample-data=empty
 ```
 
-**Database warning.** The separate `local` profile loads SQL fixtures and [cleans the configured schema on migration failure](../src/main/java/dev/sivalabs/helpdesk/FlywayConfig.java). Keep it off any database whose contents matter. Use Testcontainers for sample data.
+The separate `local` profile loads SQL fixtures into the configured database, so keep it off any database that should not contain sample accounts. Use Testcontainers for sample data.
+
+### Reset the local database
+
+A failed migration stops the startup under every profile and leaves the data alone. If you changed a migration that had already run and don't need the data, delete the database container with its volume. The next `./mvnw spring-boot:run` creates an empty one and migrates it.
+
+```sh
+docker compose rm --stop --force --volumes postgres
+```
 
 ## Generate the system document
 

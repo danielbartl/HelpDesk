@@ -55,7 +55,7 @@ For a disposable demo with sample tickets, start Docker and run the Maven wrappe
 
 Open [HelpDesk](http://localhost:8080) and use the sketch toolbar to switch between administrator, resident and staff views. The demo uses Testcontainers and leaves the Compose database alone.
 
-**Keep the `local` profile away from data you need.** On migration failure, [FlywayConfig](src/main/java/dev/sivalabs/helpdesk/FlywayConfig.java) cleans the configured schema and retries.
+The `local` profile adds sample data to the configured database. A failed migration stops the startup and leaves the data alone. See [how to reset the local database](docs/development.md#reset-the-local-database).
 
 This project uses [mise](https://mise.jdx.dev/) to install the required SDKs and run common tasks defined in `mise.toml`.
 
