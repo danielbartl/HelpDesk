@@ -108,7 +108,7 @@ ollama pull qwen3-embedding:0.6b
 
 Chat and embeddings have separate providers. To use OpenAI for both, set `SPRING_AI_MODEL_CHAT=openai` and `SPRING_AI_MODEL_EMBEDDING=openai`, then supply `OPENAI_API_KEY` through the environment. The Docker stack defaults chat to OpenAI and leaves embeddings on Ollama at `http://ollama:11434`, with the Ollama service commented out. Supply a reachable model endpoint or explicitly configure both providers in the container.
 
-At startup, the knowledge base splits [community documents](../src/main/resources/knowledge-base) at `##` headings and embeds the sections in memory. An embedding failure leaves the application running, with the sections loaded until then. Check for `Knowledge base loaded` after restoring the provider and restarting. The assistant sends up to four retrieved sections and the last ten non-error turns to the chat model. A draft requires the user's confirmation.
+At startup, the knowledge base splits [community documents](../src/main/resources/knowledge-base) at `##` headings and embeds the sections in memory. An embedding failure leaves the application running, with the sections loaded until then, and loading is tried again every minute (`helpdesk.knowledge-base.retry-interval`). Once the provider is back, the log says `Knowledge base loaded`. The assistant sends up to four retrieved sections and the last ten non-error turns to the chat model. A draft requires the user's confirmation.
 
 ## Use the ticket tools
 

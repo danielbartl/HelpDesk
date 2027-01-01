@@ -35,7 +35,9 @@ final class MarkdownSections {
         add(documents, source, documentTitle, section, body);
         if (documents.isEmpty() && !markdown.isBlank()) {
             documents.add(new Document(
-                    markdown.strip(), Map.of(SOURCE, source, DOCUMENT_TITLE, documentTitle, SECTION, documentTitle)));
+                    id(source, 0),
+                    markdown.strip(),
+                    Map.of(SOURCE, source, DOCUMENT_TITLE, documentTitle, SECTION, documentTitle)));
         }
         return documents;
     }
@@ -46,6 +48,14 @@ final class MarkdownSections {
             return;
         }
         var text = documentTitle + " - " + section + "\n\n" + body.toString().strip();
-        documents.add(new Document(text, Map.of(SOURCE, source, DOCUMENT_TITLE, documentTitle, SECTION, section)));
+        documents.add(new Document(
+                id(source, documents.size()),
+                text,
+                Map.of(SOURCE, source, DOCUMENT_TITLE, documentTitle, SECTION, section)));
+    }
+
+    /** The same for every split of the same document, so that loading it again replaces its sections. */
+    private static String id(String source, int position) {
+        return source + "#" + position;
     }
 }

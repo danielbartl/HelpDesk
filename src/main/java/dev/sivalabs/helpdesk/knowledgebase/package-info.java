@@ -5,8 +5,8 @@
 /// store that finds them by meaning with an embedding model, so nothing is kept between runs.
 ///
 /// ## Operations
-/// - `load-documents`: load the documents when the application starts (`KnowledgeBase.loadOnStartup`, called by
-///   `KnowledgeBaseStartup`)
+/// - `load-documents`: load the documents when the application starts and again until that works
+///   (`KnowledgeBase.loadOnStartup` and `loadIfMissing`, called by `KnowledgeBaseStartup`)
 /// - `search-sections`: find the sections closest to a question (`KnowledgeBase.search`)
 ///
 /// ## Requirements
@@ -20,8 +20,8 @@
 ///   document.
 /// - R1.5 — When a document has no title, the component shall use its file name as the title.
 /// - R1.6 — If the documents cannot be loaded, for example because the embedding model cannot be reached, then the
-///   component shall log it, let the application run, and search the sections loaded until then. It tries again at the
-///   next start.
+///   component shall log it, let the application run, search the sections loaded until then, and try again every minute
+///   (`helpdesk.knowledge-base.retry-interval`) until the documents are loaded.
 /// - R1.7 — Where `helpdesk.knowledge-base.load-on-startup` is off, the component shall load nothing.
 /// - R1.8 — The component shall tell whether the documents are loaded.
 ///

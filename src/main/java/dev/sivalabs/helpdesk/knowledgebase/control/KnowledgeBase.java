@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
@@ -20,8 +19,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Loads the community documents into the vector store and finds the sections that best match a question. Loading
- * needs the embedding model; when it is unreachable the application still starts, and the knowledge base keeps what was
- * loaded until then until the next start.
+ * needs the embedding model; when it is unreachable the application still starts, the knowledge base keeps what was
+ * loaded until then, and loading is tried again until it works.
  */
 @Component
 public class KnowledgeBase {
@@ -30,7 +29,7 @@ public class KnowledgeBase {
     private final VectorStore vectorStore;
     private final ResourcePatternResolver resources;
     private final KnowledgeBaseProperties properties;
-    private final AtomicInteger sectionCount = new AtomicInteger();
+    private volatile boolean ready;
 
     KnowledgeBase(VectorStore vectorStore, ResourcePatternResolver resources, KnowledgeBaseProperties properties) {
         this.vectorStore = vectorStore;
@@ -47,16 +46,31 @@ public class KnowledgeBase {
         try {
             load();
         } catch (RuntimeException e) {
-            LOG.error("Could not load the knowledge base; questions will not be answered from all of it", e);
+            LOG.error(
+                    "Could not load the knowledge base, will try again; until then not every question is answered", e);
+        }
+    }
+
+    /** Loads the documents if the start should have done it and failed. */
+    public void loadIfMissing() {
+        if (ready || !properties.loadOnStartup()) {
+            return;
+        }
+        try {
+            load();
+        } catch (RuntimeException e) {
+            LOG.warn("Still could not load the knowledge base, will try again: {}", e.getMessage());
         }
     }
 
     /**
-     * Reads every document matching the configured location and adds its sections to the vector store.
-     *
-     * @return the number of sections added
+     * Adds every section of the documents at the configured location to the vector store. A section that an earlier try
+     * added is replaced, because it has the same id.
      */
-    public int load() {
+    private synchronized void load() {
+        if (ready) {
+            return;
+        }
         var documents = new ArrayList<Document>();
         var found = findDocuments();
         for (var resource : found) {
@@ -65,14 +79,13 @@ public class KnowledgeBase {
         if (!documents.isEmpty()) {
             vectorStore.add(documents);
         }
-        sectionCount.addAndGet(documents.size());
+        ready = !documents.isEmpty();
         LOG.info("Knowledge base loaded: {} sections from {} documents", documents.size(), found.size());
-        return documents.size();
     }
 
     /** Whether the documents are loaded. */
     public boolean isReady() {
-        return sectionCount.get() > 0;
+        return ready;
     }
 
     /** The sections most similar to the question, best first. */

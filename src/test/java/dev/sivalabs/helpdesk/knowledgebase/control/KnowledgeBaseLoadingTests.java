@@ -75,6 +75,40 @@ class KnowledgeBaseLoadingTests {
     }
 
     @Test
+    @DisplayName("R1.6 — has each section once when loading works at a later try")
+    void givenLoadingFailedAtTheThirdSection_whenTryingAgainOnceTheModelIsBack_thenEverySectionIsFoundOnce() {
+        // given
+        var model = new AnEmbeddingModel(2);
+        var knowledgeBase = knowledgeBase(model, true);
+        knowledgeBase.loadOnStartup();
+        model.recovers();
+
+        // when
+        knowledgeBase.loadIfMissing();
+
+        // then
+        assertThat(knowledgeBase.isReady()).isTrue();
+        assertThat(knowledgeBase.search("Anything", 10))
+                .extracting(KnowledgeSnippet::section)
+                .containsExactlyInAnyOrder("Gym", "Pets", "Parking");
+    }
+
+    @Test
+    @DisplayName("R1.6 — does not load again once the documents are loaded")
+    void givenTheDocumentsAreLoaded_whenTheNextTryIsDue_thenTheEmbeddingModelIsNotAskedAgain() {
+        // given
+        var model = new AnEmbeddingModel(3);
+        var knowledgeBase = knowledgeBase(model, true);
+        knowledgeBase.loadOnStartup();
+
+        // when
+        knowledgeBase.loadIfMissing();
+
+        // then
+        assertThat(model.sectionsLeft).isZero();
+    }
+
+    @Test
     @DisplayName("R1.7 — loads nothing when loading at the start is switched off")
     void givenLoadingAtTheStartIsOff_whenTheApplicationStarts_thenNothingIsLoaded() {
         // given
@@ -82,6 +116,7 @@ class KnowledgeBaseLoadingTests {
 
         // when
         knowledgeBase.loadOnStartup();
+        knowledgeBase.loadIfMissing();
 
         // then
         assertThat(knowledgeBase.isReady()).isFalse();
