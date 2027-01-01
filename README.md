@@ -1,5 +1,7 @@
 # HelpDesk on Fullstack4j
 
+[![Build](https://github.com/danielbartl/HelpDesk/actions/workflows/ci.yml/badge.svg?branch=fullstack4j-helpdesk)](https://github.com/danielbartl/HelpDesk/actions/workflows/ci.yml)
+
 [HelpDesk](https://github.com/sivaprasadreddy/helpdesk) by Siva Prasad Reddy K., moved from Thymeleaf and htmx to
 [Fullstack4j](https://fullstack4j.dev): pages in Java with [Apache Wicket](https://wicket.apache.org) and
 [Shadwick](https://shadwick.dev), business components with
