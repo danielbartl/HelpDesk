@@ -54,6 +54,7 @@ import org.apache.wicket.Page;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.tester.WicketTester;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -74,6 +76,7 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 /**
  * The tickets component's requirements (see its {@code package-info.java}), one or more tests each.
@@ -95,8 +98,13 @@ class TicketsTests extends BaseIT {
     static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13};
     static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16};
 
+    static final String LASTING_QUEUE = "tickets-tests";
+
     @Autowired
     Tickets tickets;
+
+    @Autowired
+    RabbitMQContainer rabbitMq;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -115,6 +123,11 @@ class TicketsTests extends BaseIT {
 
     @Autowired
     RabbitTemplate rabbitTemplate;
+
+    @AfterEach
+    void removeTheLastingQueue() {
+        amqpAdmin.deleteQueue(LASTING_QUEUE);
+    }
 
     @BeforeEach
     void givenThePeople() {
@@ -1421,6 +1434,50 @@ class TicketsTests extends BaseIT {
         assertThat(events.stream(TicketEvent.class).count()).isEqualTo(before);
     }
 
+    @Test
+    @DisplayName("R10.4 — keeps the event of a change made while RabbitMQ is down and sends it once it is back")
+    void givenRabbitMqIsDown_whenPriyaRaisesATicket_thenItsEventArrivesOnceRabbitMqIsBack() throws Exception {
+        // given
+        var queue = aLastingQueueForEveryTicketEvent();
+        rabbitMq.execInContainer("rabbitmqctl", "stop_app");
+
+        // when
+        long id;
+        try {
+            id = raise(PRIYA, "Leak", "Plumbing");
+        } finally {
+            rabbitMq.execInContainer("rabbitmqctl", "start_app");
+        }
+
+        // then
+        assertThat(ticketCount()).isOne();
+        assertThat(receiveEvent(queue))
+                .isInstanceOfSatisfying(
+                        TicketCreatedEvent.class,
+                        event -> assertThat(event.ticket().id()).isEqualTo(id));
+    }
+
+    @Test
+    @DisplayName("R10.4 — sends an event that a crash kept from being sent after the commit")
+    void givenTheApplicationCrashedBeforeSendingAnEvent_whenItRunsAgain_thenTheEventArrives() {
+        // given
+        var id = raise(PRIYA, "Leak", "Plumbing");
+        var queue = aLastingQueueForEveryTicketEvent();
+
+        // when the event is stored as it is between the commit and the sending
+        sql("""
+                update event_publication
+                set status = 'PUBLISHED', completion_date = null,
+                    publication_date = now() - interval '1 hour', last_resubmission_date = now() - interval '1 hour'
+                where serialized_event like ?""", "%\"id\":" + id + ",%");
+
+        // then
+        assertThat(receiveEvent(queue))
+                .isInstanceOfSatisfying(
+                        TicketCreatedEvent.class,
+                        event -> assertThat(event.ticket().id()).isEqualTo(id));
+    }
+
     // The vocabulary the tests above are written in
 
     /** A ticket Priya raised in Plumbing, which the staff member handles: it is assigned to them. */
@@ -1544,6 +1601,24 @@ class TicketsTests extends BaseIT {
                 TicketMessagingConfig.ALL_EVENTS,
                 null));
         return queue.getName();
+    }
+
+    /** A queue like {@link #aQueueForEveryTicketEvent}, which outlives the broker's restart; removed after the test. */
+    String aLastingQueueForEveryTicketEvent() {
+        amqpAdmin.declareQueue(new Queue(LASTING_QUEUE, true));
+        amqpAdmin.declareBinding(new Binding(
+                LASTING_QUEUE,
+                Binding.DestinationType.QUEUE,
+                TicketMessagingConfig.EXCHANGE,
+                TicketMessagingConfig.ALL_EVENTS,
+                null));
+        return LASTING_QUEUE;
+    }
+
+    /** The next event to arrive in the queue within 15 seconds, if any. */
+    @Nullable
+    Object receiveEvent(String queue) {
+        return rabbitTemplate.receiveAndConvert(queue, 15_000);
     }
 
     static ConstraintViolationException catchRejection(Runnable action) {

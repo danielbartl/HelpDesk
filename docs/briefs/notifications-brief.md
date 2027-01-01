@@ -91,6 +91,7 @@ As a resident or a staff member concerned by a ticket, I want an email whenever 
 - record: the help desk's administrator address gets a copy of every email, and the email alone when nobody else is concerned _(rejected: no copy; a copy only for some changes)_
 - record: a deactivated resident or staff member is no longer concerned and gets no email _(rejected: telling them as before)_
 - record: a change stands when its email cannot be sent; the email is retried and then set aside _(rejected: undoing the change; dropping the email)_
+- record: in rare cases a person may get the same notification twice, when it is tried again after it actually went through _(why: a repeated email does less harm than a lost one; decided on 2027-01-01; rejected: recording which emails were sent to rule out repeats)_
 
 ## Open issues
-- can a person get the same notification twice when a delivery is tried again after it actually went through, and is that acceptable?
+- none

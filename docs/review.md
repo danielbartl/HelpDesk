@@ -40,6 +40,8 @@ Make the draft ID an idempotency key in the creation transaction. Test simultane
 
 ### A broker outage can lose notifications
 
+**Fixed after the review.** An event counts as sent only when RabbitMQ confirms it. Spring Modulith's event publication registry keeps the others, and the relay sends them again every minute, also after a restart (R10.4). Tests stop the broker while a ticket is created and restore the state a crash leaves behind. In rare cases an email can arrive twice, which the [notifications brief](briefs/notifications-brief.md) accepts.
+
 [TicketEventRelay](../src/main/java/dev/sivalabs/helpdesk/tickets/boundary/TicketEventRelay.java#L36) catches a send failure and returns normally. The ticket stays committed. Since the event never reached RabbitMQ, the notification queue's retry and dead-letter policies cannot recover it.
 
 If delivery must survive an outage, preserve failed publications for retry and handle duplicate delivery. Test by committing a ticket with the broker unavailable and checking for delivery after recovery. The outage scenario was reviewed in code.

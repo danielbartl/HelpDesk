@@ -137,6 +137,9 @@
 ///   the routing key `ticket.created`, `ticket.assigned`, `ticket.status-changed`, `ticket.updated` or
 ///   `ticket.comment-added`.
 /// - R10.3 — If a change is rejected or refused, or changes nothing, then the component shall publish nothing.
+/// - R10.4 — If an event cannot be sent when its change commits, then the component shall keep the change and send the
+///   event again every minute until RabbitMQ takes it, also after a restart. _(why: nobody misses a change; an event
+///   that arrives twice in rare cases does less harm than one that never arrives)_
 ///
 /// ### R11: Tools for AI clients
 /// - R11.1 — The component shall offer MCP tools to list categories and tickets, get a ticket, create a ticket,
@@ -147,7 +150,7 @@
 ///
 /// ## Events
 /// - publishes `TicketCreatedEvent`, `TicketAssignedEvent`, `TicketStatusChangedEvent`, `TicketUpdatedEvent` and
-///   `TicketCommentAddedEvent` (R10.1), each sent to RabbitMQ after its transaction commits (R10.2)
+///   `TicketCommentAddedEvent` (R10.1), each sent to RabbitMQ after its transaction commits (R10.2, R10.4)
 /// - listens to `StaffDeactivatedEvent` from `staff`, within the deactivating transaction (R9)
 ///
 /// ## Calls
